@@ -1,24 +1,28 @@
-import { useAuth } from '../services/AuthContext'
-
 export default function Dashboard() {
-  const { admin, sair } = useAuth()
-
   return (
-    <div className="painel">
-      <aside className="menu-lateral">
-        <h2>Investidores do Reino</h2>
-        <p>Dashboard</p>
-      </aside>
-      <div className="conteudo">
-        <header className="cabecalho">
-          <span>Olá, {admin?.nome ?? 'Administrador'}</span>
-          <button onClick={sair}>Sair</button>
-        </header>
-        <main className="pagina">
-          <h1>Dashboard financeiro</h1>
-          <p>Login funcionando. Próximo passo: membros e contribuições.</p>
-        </main>
+    <>
+      <h1 className="titulo-pagina">Dashboard financeiro</h1>
+
+      <div className="grade-cartoes">
+        <div className="cartao-resumo">
+          <span className="rotulo">Membros ativos</span>
+          <strong>—</strong>
+        </div>
+        <div className="cartao-resumo">
+          <span className="rotulo">Previsto no mês</span>
+          <strong>—</strong>
+        </div>
+        <div className="cartao-resumo">
+          <span className="rotulo">Recebido no mês</span>
+          <strong>—</strong>
+        </div>
+        <div className="cartao-resumo">
+          <span className="rotulo">Em atraso</span>
+          <strong>—</strong>
+        </div>
       </div>
-    </div>
+
+      <p className="aviso">Os números aparecerão aqui quando as telas de membros e contribuições estiverem prontas.</p>
+    </>
   )
 }
