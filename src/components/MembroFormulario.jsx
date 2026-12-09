@@ -131,7 +131,7 @@ export default function MembroFormulario({ membro, aoFechar, aoSalvar }) {
 
         <div className="linha-campos">
           <div className="campo">
-            <label htmlFor="cpf">CPF</label>
+            <label htmlFor="cpf">CPF (obrigatório para pagar por Pix)</label>
             <input id="cpf" value={form.cpf} onChange={alterar('cpf')} placeholder="000.000.000-00" />
           </div>
           <div className="campo">

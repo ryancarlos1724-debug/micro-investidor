@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../services/supabase'
 import { formatarData, formatarMoeda, hojeIso } from '../utils/formatos'
+import ModalPix from '../components/ModalPix'
 
 const ROTULOS = {
   pendente: 'Pendente',
@@ -43,7 +44,7 @@ export default function Contribuicoes() {
     setErro('')
     const { data, error } = await supabase
       .from('contribuicoes')
-      .select('id, competencia, valor, vencimento, status, membros ( nome, telefone ), pagamentos ( id, provedor, status, pago_em )')
+      .select('id, competencia, valor, vencimento, status, membros ( nome, telefone, cpf ), pagamentos ( id, provedor, status, pago_em )')
       .eq('competencia', `${mes}-01`)
       .order('vencimento')
     if (error) setErro('Não foi possível carregar: ' + error.message)
@@ -205,6 +206,9 @@ export default function Contribuicoes() {
                     <td className="acoes-linha">
                       {(s === 'pendente' || s === 'atrasado') && (
                         <>
+                          <button className="btn-link" onClick={() => setAcao({ tipo: 'pix', contribuicao: c })}>
+                            {c.pagamentos?.some((p) => p.provedor === 'asaas' && p.status === 'pendente') ? 'Ver Pix' : 'Gerar Pix'}
+                          </button>
                           <button className="btn-link" onClick={() => setAcao({ tipo: 'baixa', contribuicao: c })}>Dar baixa</button>
                           <button className="btn-link texto-cinza" onClick={() => setAcao({ tipo: 'cancelar', contribuicao: c })}>Cancelar</button>
                         </>
@@ -221,7 +225,17 @@ export default function Contribuicoes() {
         </div>
       )}
 
-      {acao && (
+      {acao?.tipo === 'pix' && (
+        <ModalPix
+          contribuicao={acao.contribuicao}
+          aoFechar={() => {
+            setAcao(null)
+            carregar()
+          }}
+        />
+      )}
+
+      {acao && acao.tipo !== 'pix' && (
         <ModalAcao
           acao={acao}
           aoFechar={() => setAcao(null)}

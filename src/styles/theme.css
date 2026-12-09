@@ -374,3 +374,6 @@ body {
 .modal-pequeno { max-width: 460px; }
 .cartao-link { text-decoration: none; color: inherit; }
 .cartao-link:hover { box-shadow: 0 4px 14px rgba(30, 40, 53, 0.16); }
+/* Pix */
+.qr-pix { display: block; width: 220px; height: 220px; margin: 0 auto 16px; border: 1px solid #eee9dc; border-radius: 10px; background: #fff; }
+a.btn-principal { text-decoration: none; display: inline-block; text-align: center; }
