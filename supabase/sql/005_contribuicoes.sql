@@ -21,14 +21,14 @@ begin
     raise exception 'Sem permissão.';
   end if;
 
-  insert into historico_administrativo (administrador_id, tabela, registro_id, acao, detalhes)
-  values (
-    (select id from administradores where user_id = auth.uid() limit 1),
-    p_tabela,
-    p_registro_id,
-    p_acao,
-    p_detalhes
-  );
+  begin
+    insert into historico_administrativo (administrador_id, tabela, registro_id, acao, detalhes)
+    values (auth.uid(), p_tabela, p_registro_id, p_acao, p_detalhes);
+  exception when foreign_key_violation then
+    insert into historico_administrativo (administrador_id, tabela, registro_id, acao, detalhes)
+    values (null, p_tabela, p_registro_id, p_acao,
+            coalesce(p_detalhes, '{}'::jsonb) || jsonb_build_object('user_id', auth.uid()));
+  end;
 end;
 $$;
 revoke execute on function public.registrar_historico(text, uuid, text, jsonb) from public, anon;
