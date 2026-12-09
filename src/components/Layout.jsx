@@ -16,8 +16,7 @@ export default function Layout() {
     <div className="painel">
       <aside className={`menu-lateral ${menuAberto ? 'aberto' : ''}`}>
         <div className="marca">
-          <img src="/logo.png" alt="" className="marca-logo" />
-          <span>Investidores do Reino</span>
+          <img src="/logo.png" alt="Investidores do Reino" className="marca-logo" />
         </div>
 
         <nav className="navegacao">

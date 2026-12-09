@@ -79,6 +79,8 @@ body {
 }
 .marca {
   display: flex;
+  flex-direction: column;
+  text-align: center;
   align-items: center;
   gap: 10px;
   padding: 0 6px 20px;
@@ -89,7 +91,7 @@ body {
   font-size: 1rem;
   line-height: 1.2;
 }
-.marca-logo { width: 44px; height: 44px; object-fit: contain; }
+.marca-logo { width: 100%; max-width: 200px; height: auto; }
 
 .navegacao { display: flex; flex-direction: column; gap: 4px; }
 .nav-item {
