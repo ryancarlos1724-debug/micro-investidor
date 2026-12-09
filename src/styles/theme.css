@@ -359,3 +359,18 @@ body {
   color: var(--azul);
 }
 .opcao-saida input { width: 18px; height: 18px; accent-color: var(--dourado); }
+/* Contribuições */
+.grupo-botoes { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.texto-ok { color: #1e6b3a !important; }
+.texto-erro { color: var(--erro) !important; }
+.texto-cinza { color: #777 !important; }
+.sucesso { background: #e6f2ea; color: #1e6b3a; padding: 10px 12px; border-radius: 8px; font-size: 0.9rem; margin-bottom: 16px; }
+.selo-contrib-pendente { background: #f6efdc; color: var(--dourado-escuro); }
+.selo-contrib-atrasado { background: #fdecea; color: var(--erro); }
+.selo-contrib-pago { background: #e6f2ea; color: #1e6b3a; }
+.selo-contrib-cancelado { background: #eee; color: #666; }
+.forma-pag { color: #888; font-size: 0.8rem; }
+.acoes-linha { text-align: right; }
+.modal-pequeno { max-width: 460px; }
+.cartao-link { text-decoration: none; color: inherit; }
+.cartao-link:hover { box-shadow: 0 4px 14px rgba(30, 40, 53, 0.16); }
