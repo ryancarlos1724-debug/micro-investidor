@@ -277,3 +277,85 @@ body {
 .historico-planos table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; }
 .historico-planos th { text-align: left; background: #eee9dc; color: var(--azul); padding: 6px 10px; }
 .historico-planos td { padding: 6px 10px; border-top: 1px solid #eee9dc; }
+/* Contador no menu */
+.nav-item { display: flex; align-items: center; justify-content: space-between; }
+.contador {
+  background: var(--erro);
+  color: #fff;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  min-width: 22px;
+  padding: 2px 7px;
+  text-align: center;
+}
+
+/* Alerta de pedidos no dashboard */
+.alerta-pedidos {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #fdecea;
+  border-left: 4px solid var(--erro);
+  color: var(--erro);
+  padding: 14px 18px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+  text-decoration: none;
+}
+.alerta-pedidos:hover { background: #fbdcd8; }
+
+/* Pedidos de saída */
+.btn-pequeno { padding: 7px 14px; font-size: 0.88rem; text-decoration: none; display: inline-block; }
+.lista-pedidos { display: flex; flex-direction: column; gap: 14px; }
+.cartao-pedido {
+  background: #fff;
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: 0 2px 8px rgba(30, 40, 53, 0.08);
+  border-left: 4px solid #ccc;
+}
+.cartao-pedido.status-pendente { border-left-color: var(--erro); }
+.cartao-pedido.status-contatado { border-left-color: var(--dourado); }
+.cartao-pedido.status-permaneceu { border-left-color: #1e6b3a; }
+.pedido-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pedido-topo strong { color: var(--azul); font-size: 1.05rem; }
+.pedido-info { color: #666; font-size: 0.85rem; margin: 4px 0 10px; }
+.pedido-motivo { background: var(--branco); border-radius: 8px; padding: 10px 12px; margin: 0 0 10px; font-style: italic; white-space: pre-wrap; }
+.pedido-obs { font-size: 0.88rem; margin: 0 0 10px; }
+.pedido-acoes { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.selo-pedido-pendente { background: #fdecea; color: var(--erro); }
+.selo-pedido-contatado { background: #f6efdc; color: var(--dourado-escuro); }
+.selo-pedido-permaneceu { background: #e6f2ea; color: #1e6b3a; }
+.selo-pedido-desligado { background: #eee; color: #666; }
+
+/* Link pessoal na edição do membro */
+.link-pessoal { display: flex; gap: 8px; }
+.link-pessoal input { flex: 1; font-size: 0.85rem; color: #555; }
+
+/* Página pública do membro */
+.cartao-publico { max-width: 480px; }
+.logo-publico { max-width: 220px; }
+.cartao-publico textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cfc9b8;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+.opcao-saida {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--dourado);
+  border-radius: 10px;
+  margin-bottom: 16px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--azul);
+}
+.opcao-saida input { width: 18px; height: 18px; accent-color: var(--dourado); }

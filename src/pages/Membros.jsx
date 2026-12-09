@@ -23,7 +23,7 @@ export default function Membros() {
     const { data, error } = await supabase
       .from('membros')
       .select(`
-        id, nome, telefone, email, cpf, data_inicio, status, observacoes,
+        id, nome, telefone, email, cpf, data_inicio, status, observacoes, token_publico,
         planos_contribuicao ( id, valor, dia_vencimento, vigencia_inicio, vigencia_fim )
       `)
       .order('nome')

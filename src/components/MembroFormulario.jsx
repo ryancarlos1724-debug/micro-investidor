@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../services/supabase'
+import { linkSaida } from '../services/pedidos'
 import {
   converterValor,
   formatarCpf,
@@ -195,6 +196,8 @@ export default function MembroFormulario({ membro, aoFechar, aoSalvar }) {
           </div>
         )}
 
+        {editando && membro.token_publico && <LinkPessoal token={membro.token_publico} />}
+
         <div className="campo">
           <label htmlFor="observacoes">Observações</label>
           <textarea id="observacoes" rows="2" value={form.observacoes} onChange={alterar('observacoes')} />
@@ -209,6 +212,29 @@ export default function MembroFormulario({ membro, aoFechar, aoSalvar }) {
           </button>
         </div>
       </form>
+    </div>
+  )
+}
+
+function LinkPessoal({ token }) {
+  const [copiado, setCopiado] = useState(false)
+  const link = linkSaida(token)
+
+  async function copiar() {
+    await navigator.clipboard.writeText(link)
+    setCopiado(true)
+    setTimeout(() => setCopiado(false), 2000)
+  }
+
+  return (
+    <div className="campo">
+      <label>Link pessoal do membro (solicitações / deixar de ser investidor)</label>
+      <div className="link-pessoal">
+        <input readOnly value={link} onFocus={(e) => e.target.select()} />
+        <button type="button" className="btn-secundario btn-pequeno" onClick={copiar}>
+          {copiado ? 'Copiado!' : 'Copiar'}
+        </button>
+      </div>
     </div>
   )
 }
