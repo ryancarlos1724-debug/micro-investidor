@@ -270,3 +270,10 @@ body {
 @media (max-width: 600px) {
   .linha-campos { grid-template-columns: 1fr; }
 }
+
+/* Histórico de valores na janela de edição */
+.historico-planos { margin: 0 0 12px; font-size: 0.85rem; }
+.historico-planos strong { color: var(--azul); display: block; margin-bottom: 6px; }
+.historico-planos table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; }
+.historico-planos th { text-align: left; background: #eee9dc; color: var(--azul); padding: 6px 10px; }
+.historico-planos td { padding: 6px 10px; border-top: 1px solid #eee9dc; }

@@ -3,6 +3,8 @@ import { supabase } from '../services/supabase'
 import {
   converterValor,
   formatarCpf,
+  formatarData,
+  formatarMoeda,
   hojeIso,
   somenteDigitos,
   validarCpf,
@@ -153,6 +155,33 @@ export default function MembroFormulario({ membro, aoFechar, aoSalvar }) {
             <p className="dica">
               Se mudar o valor ou o dia, o novo plano vale a partir de hoje. Contribuições já geradas não mudam.
             </p>
+          )}
+          {editando && membro.planos_contribuicao?.length > 0 && (
+            <div className="historico-planos">
+              <strong>Histórico de valores</strong>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Valor</th>
+                    <th>Dia</th>
+                    <th>De</th>
+                    <th>Até</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...membro.planos_contribuicao]
+                    .sort((a, b) => b.vigencia_inicio.localeCompare(a.vigencia_inicio))
+                    .map((p) => (
+                      <tr key={p.id}>
+                        <td>{formatarMoeda(p.valor)}</td>
+                        <td>{p.dia_vencimento}</td>
+                        <td>{formatarData(p.vigencia_inicio)}</td>
+                        <td>{p.vigencia_fim ? formatarData(p.vigencia_fim) : 'atual'}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </fieldset>
 
