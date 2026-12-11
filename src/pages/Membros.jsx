@@ -23,7 +23,7 @@ export default function Membros() {
     const { data, error } = await supabase
       .from('membros')
       .select(`
-        id, nome, telefone, email, cpf, data_inicio, status, observacoes, token_publico,
+        id, nome, telefone, email, cpf, data_inicio, status, observacoes, token_publico, user_id,
         planos_contribuicao ( id, valor, dia_vencimento, vigencia_inicio, vigencia_fim )
       `)
       .order('nome')
@@ -126,7 +126,10 @@ export default function Membros() {
               <tbody>
                 {lista.map((m) => (
                   <tr key={m.id}>
-                    <td>{m.nome}</td>
+                    <td>
+                      {m.nome}
+                      {m.user_id && <span className="selo selo-ativo selo-app" title="Tem acesso à Área do Investidor">App</span>}
+                    </td>
                     <td>{formatarTelefone(m.telefone)}</td>
                     <td>{mascararCpf(m.cpf)}</td>
                     <td className="num">{formatarMoeda(m.plano?.valor)}</td>
@@ -153,6 +156,7 @@ export default function Membros() {
           membro={formulario.membro}
           aoFechar={() => setFormulario(null)}
           aoSalvar={aoSalvar}
+          aoAlterarAcesso={carregar}
         />
       )}
     </>

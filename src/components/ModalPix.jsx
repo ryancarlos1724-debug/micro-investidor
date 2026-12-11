@@ -30,7 +30,8 @@ function pedirPix(contribuicaoId) {
   return emAndamento.get(contribuicaoId)
 }
 
-export default function ModalPix({ contribuicao: c, aoFechar }) {
+// paraMembro = aberto pelo próprio membro na área dele (sem botões de envio)
+export default function ModalPix({ contribuicao: c, aoFechar, paraMembro = false }) {
   const [pagamento, setPagamento] = useState(null)
   const [erro, setErro] = useState('')
   const [copiado, setCopiado] = useState('')
@@ -65,13 +66,13 @@ export default function ModalPix({ contribuicao: c, aoFechar }) {
   return (
     <div className="modal-fundo" onClick={aoFechar}>
       <div className="modal modal-pequeno" onClick={(e) => e.stopPropagation()}>
-        <h2>Pix da contribuição</h2>
+        <h2>{paraMembro ? 'Pagar com Pix' : 'Pix da contribuição'}</h2>
         <p className="dica">
-          {c.membros?.nome} · {formatarMoeda(c.valor)} · vencimento {formatarData(c.vencimento)}
+          {!paraMembro && <>{c.membros?.nome} · </>}{formatarMoeda(c.valor)} · vencimento {formatarData(c.vencimento)}
         </p>
 
         {erro && <div className="erro">{erro}</div>}
-        {!erro && !pagamento && <p className="aviso">Gerando Pix no Asaas...</p>}
+        {!erro && !pagamento && <p className="aviso">{paraMembro ? 'Gerando seu Pix...' : 'Gerando Pix no Asaas...'}</p>}
 
         {pagamento && (
           <>
@@ -101,18 +102,22 @@ export default function ModalPix({ contribuicao: c, aoFechar }) {
               </div>
             )}
 
-            <p className="dica">Quando o membro pagar, a contribuição muda para "Pago" automaticamente.</p>
+            <p className="dica">
+              {paraMembro
+                ? 'Abra o app do seu banco, escolha Pix e leia o QR Code ou cole o código. A confirmação aparece aqui em alguns instantes depois do pagamento.'
+                : 'Quando o membro pagar, a contribuição muda para "Pago" automaticamente.'}
+            </p>
           </>
         )}
 
         <div className="acoes-modal">
           <button type="button" className="btn-secundario" onClick={aoFechar}>Fechar</button>
-          {pagamento && (
+          {pagamento && !paraMembro && (
             <button type="button" className="btn-secundario" onClick={() => copiar(mensagem, 'msg')}>
               {copiado === 'msg' ? 'Mensagem copiada!' : 'Copiar mensagem'}
             </button>
           )}
-          {pagamento && whats && (
+          {pagamento && whats && !paraMembro && (
             <a className="btn-principal btn-auto" href={`${whats}?text=${encodeURIComponent(mensagem)}`} target="_blank" rel="noreferrer">
               Enviar no WhatsApp
             </a>

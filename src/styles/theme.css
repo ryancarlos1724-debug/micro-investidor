@@ -377,3 +377,73 @@ body {
 /* Pix */
 .qr-pix { display: block; width: 220px; height: 220px; margin: 0 auto 16px; border: 1px solid #eee9dc; border-radius: 10px; background: #fff; }
 a.btn-principal { text-decoration: none; display: inline-block; text-align: center; }
+/* Área do membro (app do membro, pensada para celular) */
+.membro-fundo { min-height: 100vh; background: var(--branco); }
+.membro-topo {
+  background: var(--azul);
+  border-bottom: 3px solid var(--dourado);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.membro-logo { height: 44px; width: auto; }
+.membro-conteudo { max-width: 640px; margin: 0 auto; padding: 18px 16px 40px; }
+.titulo-membro { color: var(--azul); font-size: 1.4rem; margin: 4px 0 14px; }
+.subtitulo-membro { color: var(--azul); font-size: 1.05rem; margin: 22px 0 10px; }
+.abas-membro { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 18px; padding-bottom: 4px; }
+.abas-membro .aba {
+  flex: none;
+  background: #fff;
+  border: 1px solid #cfc9b8;
+  color: var(--azul);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  font-family: inherit;
+}
+.abas-membro .aba.ativa { background: var(--azul); border-color: var(--azul); color: var(--dourado); font-weight: 600; }
+.cartao-membro {
+  background: #fff;
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: 0 2px 8px rgba(30, 40, 53, 0.08);
+  border-top: 3px solid var(--dourado);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.cartao-membro h2 { color: var(--azul); font-size: 1.1rem; margin: 0; }
+.cartao-membro p { margin: 0; }
+.cartao-membro .rotulo { font-size: 0.85rem; color: #666; }
+.cartao-membro strong { color: var(--azul); }
+.valor-grande { font-size: 1.8rem; }
+.lista-membro { display: flex; flex-direction: column; }
+.linha-contribuicao { flex-direction: row; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.linha-contribuicao > div:first-child { display: flex; flex-direction: column; gap: 2px; }
+.linha-contribuicao .dica { margin: 0; }
+.acao-contribuicao { display: flex; align-items: center; gap: 10px; }
+.acao-contribuicao .btn-principal { width: auto; }
+.dados-membro { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0 0 12px; }
+.dados-membro dt { color: #666; font-size: 0.88rem; }
+.dados-membro dd { margin: 0; color: var(--azul); font-weight: 600; word-break: break-word; }
+.alerta-estatico:hover { background: #fdecea; }
+.texto-centro { text-align: center; margin-top: 14px; }
+.btn-largo { width: 100%; margin-top: 10px; }
+
+/* Painel do ADM: atividade dos membros e acesso ao app */
+.lista-atividades { list-style: none; margin: 0; padding: 0; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(30, 40, 53, 0.08); }
+.lista-atividades li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 16px; border-bottom: 1px solid #eee9dc; font-size: 0.92rem; flex-wrap: wrap; }
+.lista-atividades li:last-child { border-bottom: none; }
+.lista-atividades time { color: #888; font-size: 0.82rem; white-space: nowrap; }
+.acesso-app { border: 1px solid #cfc9b8; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; text-align: left; }
+.acesso-app strong { color: var(--azul); }
+.acesso-app .grupo-botoes { margin-top: 10px; }
+.senha-provisoria { background: #f6efdc; border-radius: 8px; padding: 10px 12px; margin-top: 10px; font-size: 0.9rem; }
+.senha-provisoria code { font-size: 1.05rem; font-weight: 700; color: var(--azul); }
+.selo-app { margin-left: 8px; font-size: 0.7rem; padding: 2px 8px; }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../services/AuthContext'
 
 export default function Login() {
@@ -45,6 +45,9 @@ export default function Login() {
         <button className="btn-principal" disabled={enviando}>
           {enviando ? 'Entrando...' : 'Entrar'}
         </button>
+        <p className="dica texto-centro">
+          É Investidor? <Link to="/membro/entrar">Entre na Área do Investidor</Link>
+        </p>
       </form>
     </div>
   )

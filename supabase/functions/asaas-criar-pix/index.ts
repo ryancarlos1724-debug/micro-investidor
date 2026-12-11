@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
   try {
     if (!ASAAS_KEY) return resposta({ erro: 'A chave do Asaas não foi configurada no servidor (ASAAS_API_KEY).' }, 500)
 
-    // 1) Quem está pedindo precisa estar logado e ser administrador
+    // 1) Quem está pedindo precisa estar logado (administrador ou o próprio membro)
     const authHeader = req.headers.get('Authorization') ?? ''
     const token = authHeader.replace(/^Bearer\s+/i, '')
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
@@ -63,8 +63,9 @@ Deno.serve(async (req) => {
     const { data: dadosUsuario } = await comoUsuario.auth.getUser(token)
     if (!dadosUsuario?.user) return resposta({ erro: 'Faça login novamente.' }, 401)
 
+    // Administrador pode gerar Pix de qualquer contribuição;
+    // o membro (área do membro) só das PRÓPRIAS contribuições
     const { data: ehAdmin } = await comoUsuario.rpc('eh_admin')
-    if (!ehAdmin) return resposta({ erro: 'Sem permissão.' }, 403)
 
     // 2) Qual contribuição
     const { contribuicao_id } = await req.json().catch(() => ({}))
@@ -74,11 +75,27 @@ Deno.serve(async (req) => {
 
     const { data: c } = await db
       .from('contribuicoes')
-      .select('id, valor, vencimento, status, competencia, membros ( id, nome, cpf, email, telefone, asaas_cliente_id )')
+      .select('id, valor, vencimento, status, competencia, membros ( id, nome, cpf, email, telefone, asaas_cliente_id, user_id )')
       .eq('id', contribuicao_id)
       .maybeSingle()
 
+    // deno-lint-ignore no-explicit-any
+    const ehDoMembro = Boolean(c) && (c!.membros as any)?.user_id === dadosUsuario.user.id
+    if (!ehAdmin && !ehDoMembro) return resposta({ erro: 'Sem permissão.' }, 403)
+
     if (!c) return resposta({ erro: 'Contribuição não encontrada.' }, 404)
+
+    // Registra para o ADM que o próprio membro abriu o Pix
+    if (!ehAdmin) {
+      // deno-lint-ignore no-explicit-any
+      await db.from('atividades_membro').insert({
+        membro_id: (c.membros as any).id,
+        origem: 'membro',
+        acao: 'abriu_pix',
+        detalhes: { contribuicao_id: c.id, competencia: c.competencia, valor: c.valor },
+        feito_por: dadosUsuario.user.id,
+      })
+    }
     if (c.status === 'pago') return resposta({ erro: 'Esta contribuição já está paga.' }, 400)
     if (c.status === 'cancelado') return resposta({ erro: 'Esta contribuição está cancelada.' }, 400)
 
@@ -99,7 +116,11 @@ Deno.serve(async (req) => {
     const m = c.membros as any
     const cpf = (m?.cpf ?? '').replace(/\D/g, '')
     if (cpf.length !== 11) {
-      return resposta({ erro: `Cadastre o CPF de ${m?.nome ?? 'membro'} para gerar Pix (o Asaas exige).` }, 400)
+      return resposta({
+        erro: ehAdmin
+          ? `Cadastre o CPF de ${m?.nome ?? 'membro'} para gerar Pix (o Asaas exige).`
+          : 'Seu CPF não está no cadastro, e ele é obrigatório para o Pix. Fale com a administração da igreja.',
+      }, 400)
     }
 
     let clienteId = m.asaas_cliente_id as string | null

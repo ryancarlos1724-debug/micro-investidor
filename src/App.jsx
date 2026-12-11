@@ -8,6 +8,8 @@ import Membros from './pages/Membros'
 import Contribuicoes from './pages/Contribuicoes'
 import PedidosSaida from './pages/PedidosSaida'
 import SolicitarSaida from './pages/SolicitarSaida'
+import MembroEntrar from './pages/membro/MembroEntrar'
+import AreaMembro from './pages/membro/AreaMembro'
 
 export default function App() {
   return (
@@ -17,6 +19,9 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           {/* Página pública do membro (sem login) */}
           <Route path="/saida/:token" element={<SolicitarSaida />} />
+          {/* Área do membro (login próprio do membro) */}
+          <Route path="/membro/entrar" element={<MembroEntrar />} />
+          <Route path="/membro" element={<AreaMembro />} />
 
           <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
             <Route path="/" element={<Dashboard />} />

@@ -78,6 +78,62 @@ export default function Dashboard() {
           <strong className="texto-erro">{dados ? formatarMoeda(dados.emAtraso) : '…'}</strong>
         </Link>
       </div>
+
+      <AtividadeMembros />
+    </>
+  )
+}
+
+const DESCRICAO = {
+  entrou: 'entrou na Área do Investidor',
+  trocou_senha: 'trocou a senha',
+  abriu_pix: 'abriu o Pix para pagar',
+  pix_pago: 'pagou com Pix',
+  pediu_saida: 'pediu para deixar de ser Investidor',
+  acesso_criado: 'recebeu acesso ao app (criado pelo ADM)',
+  nova_senha: 'recebeu senha provisória nova (pelo ADM)',
+  acesso_removido: 'teve o acesso ao app removido (pelo ADM)',
+}
+
+function mesDe(competencia) {
+  if (!competencia) return ''
+  const [ano, mes] = competencia.split('-')
+  return ` · ${mes}/${ano}`
+}
+
+// Últimas ações feitas na Área do Investidor (e acessos criados pelos ADM)
+function AtividadeMembros() {
+  const [lista, setLista] = useState(null)
+
+  useEffect(() => {
+    let ativo = true
+    supabase.rpc('atividades_recentes', { p_limite: 15 }).then(({ data }) => ativo && setLista(data ?? []))
+    return () => {
+      ativo = false
+    }
+  }, [])
+
+  return (
+    <>
+      <h2 className="subtitulo-membro">Atividade na Área do Investidor</h2>
+      {lista === null ? (
+        <p className="aviso">Carregando...</p>
+      ) : lista.length === 0 ? (
+        <p className="aviso">Nenhuma atividade ainda.</p>
+      ) : (
+        <ul className="lista-atividades">
+          {lista.map((a) => (
+            <li key={a.id}>
+              <span>
+                <strong>{a.membro_nome}</strong> {DESCRICAO[a.acao] ?? a.acao}
+                {a.detalhes?.valor ? ` · ${formatarMoeda(a.detalhes.valor)}` : ''}
+                {mesDe(a.detalhes?.competencia)}
+              </span>
+              <time>{new Date(a.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</time>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   )
 }

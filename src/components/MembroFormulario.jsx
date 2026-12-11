@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../services/supabase'
-import { linkSaida } from '../services/pedidos'
+import { linkSaida, linkWhatsApp } from '../services/pedidos'
 import {
   converterValor,
   formatarCpf,
@@ -12,7 +12,7 @@ import {
 } from '../utils/formatos'
 
 // membro = null para cadastrar um novo; ou o membro (com .plano) para editar
-export default function MembroFormulario({ membro, aoFechar, aoSalvar }) {
+export default function MembroFormulario({ membro, aoFechar, aoSalvar, aoAlterarAcesso }) {
   const editando = Boolean(membro)
   const [form, setForm] = useState({
     nome: membro?.nome ?? '',
@@ -196,6 +196,8 @@ export default function MembroFormulario({ membro, aoFechar, aoSalvar }) {
           </div>
         )}
 
+        {editando && <AcessoApp membro={membro} aoAlterar={aoAlterarAcesso} />}
+
         {editando && membro.token_publico && <LinkPessoal token={membro.token_publico} />}
 
         <div className="campo">
@@ -250,4 +252,105 @@ function traduzirErro(err) {
   if (err?.code === '23505') return 'Já existe um registro com esses dados (possível duplicidade).'
   if (err?.code === '23514') return `Valor não permitido pelo banco: ${msg}`
   return msg || 'Erro ao salvar. Tente novamente.'
+}
+
+// Acesso do membro à Área do Investidor (login com e-mail e senha)
+function AcessoApp({ membro, aoAlterar }) {
+  const [temAcesso, setTemAcesso] = useState(Boolean(membro.user_id))
+  const [resultado, setResultado] = useState(null) // { email, senha }
+  const [erro, setErro] = useState('')
+  const [trabalhando, setTrabalhando] = useState(false)
+  const [copiado, setCopiado] = useState(false)
+
+  async function executar(acao) {
+    if (acao === 'remover' && !window.confirm(`Remover o acesso de ${membro.nome} ao app? O cadastro e o histórico continuam.`)) return
+    setErro('')
+    setResultado(null)
+    setTrabalhando(true)
+    const { data, error } = await supabase.functions.invoke('membro-acesso', {
+      body: { membro_id: membro.id, acao },
+    })
+    setTrabalhando(false)
+    if (error) {
+      let msg = error.message
+      try {
+        msg = (await error.context.json())?.erro ?? msg
+      } catch {
+        if (msg?.includes('Failed to send')) msg = 'Não foi possível falar com o servidor. Verifique se a função "membro-acesso" foi publicada no Supabase.'
+      }
+      return setErro(msg)
+    }
+    if (data?.erro) return setErro(data.erro)
+    if (acao === 'remover') {
+      setTemAcesso(false)
+    } else {
+      setTemAcesso(true)
+      setResultado(data)
+    }
+    aoAlterar?.()
+  }
+
+  const primeiroNome = membro.nome.split(' ')[0]
+  const mensagem = resultado
+    ? `Olá, ${primeiroNome}! Seu acesso à Área do Investidor do Reino está pronto.\n\nEntre em: ${window.location.origin}/membro/entrar\nE-mail: ${resultado.email}\nSenha provisória: ${resultado.senha}\n\nNo primeiro acesso você vai criar sua própria senha. Lá você vê suas contribuições e pode pagar com Pix.\n\nDeus abençoe!`
+    : ''
+  const whats = linkWhatsApp(membro.telefone)
+
+  async function copiar() {
+    await navigator.clipboard.writeText(mensagem)
+    setCopiado(true)
+    setTimeout(() => setCopiado(false), 2000)
+  }
+
+  return (
+    <div className="acesso-app">
+      <strong>Acesso à Área do Investidor (app do membro)</strong>
+      <p className="dica" style={{ margin: '4px 0 0' }}>
+        {temAcesso
+          ? 'Este membro já tem login. Se ele esqueceu a senha, gere uma senha provisória nova.'
+          : 'O membro entra com o e-mail do cadastro e uma senha provisória, que ele troca no primeiro acesso.'}
+      </p>
+
+      {erro && <div className="erro" style={{ marginTop: 10 }}>{erro}</div>}
+
+      {resultado && (
+        <div className="senha-provisoria">
+          E-mail: <code>{resultado.email}</code>
+          <br />
+          Senha provisória: <code>{resultado.senha}</code>
+          <p className="dica" style={{ margin: '6px 0 0' }}>Envie para o membro agora. Esta senha não aparece de novo.</p>
+        </div>
+      )}
+
+      <div className="grupo-botoes">
+        {!temAcesso && (
+          <button type="button" className="btn-principal btn-auto btn-pequeno" onClick={() => executar('criar')} disabled={trabalhando}>
+            {trabalhando ? 'Criando...' : 'Criar acesso'}
+          </button>
+        )}
+        {temAcesso && (
+          <>
+            <button type="button" className="btn-secundario btn-pequeno" onClick={() => executar('nova_senha')} disabled={trabalhando}>
+              {trabalhando ? 'Gerando...' : 'Gerar senha provisória'}
+            </button>
+            <button type="button" className="btn-link" onClick={() => executar('remover')} disabled={trabalhando}>
+              Remover acesso
+            </button>
+          </>
+        )}
+        {resultado && (
+          <>
+            <button type="button" className="btn-secundario btn-pequeno" onClick={copiar}>
+              {copiado ? 'Mensagem copiada!' : 'Copiar mensagem'}
+            </button>
+            {whats && (
+              <a className="btn-principal btn-auto btn-pequeno" href={`${whats}?text=${encodeURIComponent(mensagem)}`} target="_blank" rel="noreferrer">
+                Enviar no WhatsApp
+              </a>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  )
 }

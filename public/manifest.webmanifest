@@ -1,0 +1,15 @@
+{
+  "name": "Investidores do Reino",
+  "short_name": "Investidores",
+  "description": "Área do Investidor: suas contribuições, Pix e solicitações.",
+  "start_url": "/membro",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1e2835",
+  "theme_color": "#1e2835",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
