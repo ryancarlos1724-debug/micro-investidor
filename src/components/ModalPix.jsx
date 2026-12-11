@@ -17,6 +17,19 @@ async function mensagemDeErro(error) {
   return error?.message ?? 'Erro ao gerar o Pix.'
 }
 
+// Evita pedir o mesmo Pix duas vezes ao mesmo tempo (ex.: duplo clique ou
+// o React abrindo a janela duas vezes no modo de desenvolvimento)
+const emAndamento = new Map()
+function pedirPix(contribuicaoId) {
+  if (!emAndamento.has(contribuicaoId)) {
+    const pedido = supabase.functions
+      .invoke('asaas-criar-pix', { body: { contribuicao_id: contribuicaoId } })
+      .finally(() => emAndamento.delete(contribuicaoId))
+    emAndamento.set(contribuicaoId, pedido)
+  }
+  return emAndamento.get(contribuicaoId)
+}
+
 export default function ModalPix({ contribuicao: c, aoFechar }) {
   const [pagamento, setPagamento] = useState(null)
   const [erro, setErro] = useState('')
@@ -25,9 +38,7 @@ export default function ModalPix({ contribuicao: c, aoFechar }) {
   useEffect(() => {
     let ativo = true
     async function gerar() {
-      const { data, error } = await supabase.functions.invoke('asaas-criar-pix', {
-        body: { contribuicao_id: c.id },
-      })
+      const { data, error } = await pedirPix(c.id)
       if (!ativo) return
       if (error) return setErro(await mensagemDeErro(error))
       if (data?.erro) return setErro(data.erro)

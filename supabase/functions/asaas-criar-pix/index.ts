@@ -104,6 +104,11 @@ Deno.serve(async (req) => {
 
     let clienteId = m.asaas_cliente_id as string | null
     if (!clienteId) {
+      // Antes de criar, procura se este membro já foi cadastrado no Asaas
+      const busca = await asaas(`/customers?externalReference=${encodeURIComponent(m.id)}&limit=1`)
+      clienteId = busca?.data?.[0]?.id ?? null
+    }
+    if (!clienteId) {
       const telefone = (m.telefone ?? '').replace(/\D/g, '')
       const cliente = await asaas('/customers', {
         method: 'POST',
@@ -117,6 +122,8 @@ Deno.serve(async (req) => {
         }),
       })
       clienteId = cliente.id
+    }
+    if (clienteId !== m.asaas_cliente_id) {
       await db.from('membros').update({ asaas_cliente_id: clienteId }).eq('id', m.id)
     }
 
@@ -125,7 +132,11 @@ Deno.serve(async (req) => {
     const vencimento = c.vencimento < hoje ? hoje : c.vencimento
     const mesRef = `${c.competencia.slice(5, 7)}/${c.competencia.slice(0, 4)}`
 
-    const cobranca = await asaas('/payments', {
+    // Reaproveita uma cobrança Pix pendente desta contribuição, se já existir no Asaas
+    const jaExiste = await asaas(
+      `/payments?externalReference=${encodeURIComponent(c.id)}&status=PENDING&billingType=PIX&limit=1`,
+    )
+    const cobranca = jaExiste?.data?.[0] ?? await asaas('/payments', {
       method: 'POST',
       body: JSON.stringify({
         customer: clienteId,
@@ -141,7 +152,7 @@ Deno.serve(async (req) => {
 
     const { data: pagamento, error } = await db
       .from('pagamentos')
-      .insert({
+      .upsert({
         contribuicao_id: c.id,
         provedor: 'asaas',
         id_cobranca_externa: cobranca.id,
@@ -150,7 +161,7 @@ Deno.serve(async (req) => {
         pix_copia_cola: qr.payload,
         qr_code_url: `data:image/png;base64,${qr.encodedImage}`,
         link_pagamento: cobranca.invoiceUrl,
-      })
+      }, { onConflict: 'provedor,id_cobranca_externa' })
       .select()
       .single()
     if (error) throw error
