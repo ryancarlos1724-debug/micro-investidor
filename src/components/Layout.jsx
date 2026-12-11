@@ -8,6 +8,7 @@ const itensMenu = [
   { para: '/membros', rotulo: 'Membros' },
   { para: '/contribuicoes', rotulo: 'Contribuições' },
   { para: '/pedidos-saida', rotulo: 'Pedidos de saída', contador: true },
+  { para: '/avisos', rotulo: 'Avisos WhatsApp' },
 ]
 
 export default function Layout() {

@@ -447,3 +447,10 @@ a.btn-principal { text-decoration: none; display: inline-block; text-align: cent
 .senha-provisoria { background: #f6efdc; border-radius: 8px; padding: 10px 12px; margin-top: 10px; font-size: 0.9rem; }
 .senha-provisoria code { font-size: 1.05rem; font-weight: 700; color: var(--azul); }
 .selo-app { margin-left: 8px; font-size: 0.7rem; padding: 2px 8px; }
+/* Avisos WhatsApp */
+.aviso-modo { padding: 12px 14px; border-radius: 10px; margin-bottom: 16px; font-size: 0.92rem; border-left: 4px solid; }
+.modo-simulacao { background: #eee; border-color: #888; color: #444; }
+.modo-teste { background: #f6efdc; border-color: var(--dourado); color: var(--dourado-escuro); }
+.modo-real { background: #e6f2ea; border-color: #1e6b3a; color: #1e6b3a; }
+.rotulo-dia { display: flex; align-items: center; gap: 8px; color: var(--azul); font-weight: 600; font-size: 0.9rem; }
+.erro-celula { color: var(--erro); white-space: normal; max-width: 280px; }

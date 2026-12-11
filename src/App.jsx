@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard'
 import Membros from './pages/Membros'
 import Contribuicoes from './pages/Contribuicoes'
 import PedidosSaida from './pages/PedidosSaida'
+import AvisosWhatsapp from './pages/AvisosWhatsapp'
 import SolicitarSaida from './pages/SolicitarSaida'
 import MembroEntrar from './pages/membro/MembroEntrar'
 import AreaMembro from './pages/membro/AreaMembro'
@@ -28,6 +29,7 @@ export default function App() {
             <Route path="/membros" element={<Membros />} />
             <Route path="/contribuicoes" element={<Contribuicoes />} />
             <Route path="/pedidos-saida" element={<PedidosSaida />} />
+            <Route path="/avisos" element={<AvisosWhatsapp />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
