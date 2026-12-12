@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import AnimacaoEntrada from '../components/AnimacaoEntrada'
 import { CHAVE_MOTIVO } from './sessao'
@@ -54,7 +54,9 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [admin, setAdmin] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [animar, setAnimar] = useState(false)
+  // Animação do logo: toda vez que o app abre e depois do login
+  const [animar, setAnimar] = useState(true)
+  const ultimaAnimacao = useRef(0)
 
   const encerrarPorTempo = useCallback(async () => {
     sessionStorage.setItem(CHAVE_MOTIVO, 'expirou')
@@ -118,10 +120,14 @@ export function AuthProvider({ children }) {
   const loginFeito = useCallback(() => {
     marcarInicio()
     sessionStorage.removeItem(CHAVE_MOTIVO)
-    setAnimar(true)
+    // Se o app acabou de abrir (animação há pouco), não repete
+    if (Date.now() - ultimaAnimacao.current > 20000) setAnimar(true)
   }, [])
 
-  const fimAnimacao = useCallback(() => setAnimar(false), [])
+  const fimAnimacao = useCallback(() => {
+    ultimaAnimacao.current = Date.now()
+    setAnimar(false)
+  }, [])
 
   async function entrar(email, senha) {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password: senha })
