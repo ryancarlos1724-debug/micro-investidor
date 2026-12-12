@@ -5,7 +5,7 @@ import { formatarData, formatarMoeda, hojeIso } from '../utils/formatos'
 const TIPOS = {
   antes: '3 dias antes',
   dia: 'No dia',
-  depois: 'Depois do vencimento',
+  depois: 'Cobrança',
 }
 
 const MODOS = {
@@ -28,7 +28,7 @@ const STATUS = {
   teste: { rotulo: 'Teste', classe: 'selo-contrib-pendente' },
   simulado: { rotulo: 'Simulado', classe: 'selo-contrib-cancelado' },
   erro: { rotulo: 'Erro', classe: 'selo-contrib-atrasado' },
-  manual: { rotulo: 'Enviado (manual)', classe: 'selo-contrib-pago' },
+  manual: { rotulo: 'Enviado', classe: 'selo-contrib-pago' },
 }
 
 // Telefone no formato do WhatsApp: 55 + DDD + número (igual ao servidor)
@@ -74,8 +74,9 @@ export default function AvisosWhatsapp() {
     const { data } = await supabase
       .from('avisos_whatsapp')
       .select('id, tipo, status, erro, telefone, mensagem, dia_referencia, disparado_por, created_at, membros ( nome )')
+      .neq('status', 'simulado') // registros de simulação não interessam aqui
       .order('created_at', { ascending: false })
-      .limit(50)
+      .limit(20)
     setHistorico(data ?? [])
   }, [])
 
@@ -159,17 +160,38 @@ export default function AvisosWhatsapp() {
     await verPrevia(dia)
   }
 
-  const modo = previa ? MODOS[previa.modo] : null
+  const simulacao = previa?.modo === 'simulacao'
+  const modo = previa && !simulacao ? MODOS[previa.modo] : null
+
+  function cartao({ chave, a, selo, classeSelo, info }) {
+    const ocupado = trabalhando === `manual-${a.contribuicao_id}-${a.tipo}`
+    const temTelefone = !!telefoneWhats(a.telefone)
+    return (
+      <div key={chave} className="cartao-pedido">
+        <div className="pedido-topo">
+          <strong>{a.nome}</strong>
+          <span className={`selo ${classeSelo}`}>{selo}</span>
+        </div>
+        <p className="pedido-info">{info}</p>
+        <details className="previa-mensagem">
+          <summary>Ver mensagem</summary>
+          <p className="pedido-motivo">{a.mensagem}</p>
+        </details>
+        <button
+          className="btn-whats btn-pequeno"
+          onClick={() => enviarManual(a)}
+          disabled={!temTelefone || trabalhando !== ''}
+        >
+          {ocupado ? 'Registrando...' : temTelefone ? 'Enviar pelo WhatsApp' : 'Sem telefone cadastrado'}
+        </button>
+      </div>
+    )
+  }
 
   return (
     <>
       <h1 className="titulo-pagina">Avisos WhatsApp</h1>
-
-      <p className="dica">
-        Todo dia às 9h o sistema envia sozinho: lembrete <strong>3 dias antes</strong> do vencimento, aviso{' '}
-        <strong>no dia</strong> e cobrança <strong>3 dias depois</strong> (só para quem ainda não pagou). Cada aviso
-        vai uma vez só. Para testar, escolha outro dia abaixo e veja quem receberia.
-      </p>
+      <p className="dica">Toque em "Enviar pelo WhatsApp": a mensagem já vai pronta, é só enviar.</p>
 
       {modo && (
         <div className={`aviso-modo modo-${previa.modo}`}>
@@ -179,88 +201,63 @@ export default function AvisosWhatsapp() {
 
       <div className="barra-filtros">
         <label className="rotulo-dia">
-          Simular o dia
+          Dia
           <input type="date" value={dia} onChange={(e) => e.target.value && setDia(e.target.value)} />
         </label>
         <button className="btn-secundario btn-pequeno" onClick={() => setDia(hojeIso())}>Hoje</button>
-        <button
-          className="btn-principal btn-auto"
-          onClick={enviar}
-          disabled={trabalhando !== '' || !previa?.avisos?.length}
-        >
-          {trabalhando === 'enviar' ? 'Enviando...' : 'Enviar agora'}
-        </button>
+        {!simulacao && previa && (
+          <button
+            className="btn-principal btn-auto"
+            onClick={enviar}
+            disabled={trabalhando !== '' || !previa?.avisos?.length}
+          >
+            {trabalhando === 'enviar' ? 'Enviando...' : 'Enviar todos automaticamente'}
+          </button>
+        )}
       </div>
 
       {erro && <div className="erro">{erro}</div>}
       {aviso && <div className="sucesso">{aviso}</div>}
 
-      <h2 className="subtitulo-membro">Quem recebe aviso em {formatarData(dia)}</h2>
+      <h2 className="subtitulo-membro">Vencimentos</h2>
       {trabalhando === 'listar' ? (
         <p className="aviso">Carregando...</p>
       ) : !previa ? null : previa.avisos.length === 0 ? (
-        <p className="aviso">Ninguém para avisar neste dia (ou os avisos já foram enviados).</p>
+        <p className="aviso">Nenhum aviso para este dia.</p>
       ) : (
         <div className="lista-pedidos">
-          {previa.avisos.map((a) => (
-            <div key={`${a.contribuicao_id}-${a.tipo}`} className="cartao-pedido">
-              <div className="pedido-topo">
-                <strong>{a.nome}</strong>
-                <span className="selo selo-contrib-pendente">{TIPOS[a.tipo]}</span>
-              </div>
-              <p className="pedido-info">
-                {formatarMoeda(a.valor)} · vence {formatarData(a.vencimento)} · {a.telefone || 'sem telefone'}
-              </p>
-              <p className="pedido-motivo">{a.mensagem}</p>
-              <button
-                className="btn-whats btn-pequeno"
-                onClick={() => enviarManual(a)}
-                disabled={!telefoneWhats(a.telefone) || trabalhando !== ''}
-                title={telefoneWhats(a.telefone) ? 'Abre o seu WhatsApp com a mensagem pronta' : 'Membro sem telefone válido'}
-              >
-                {trabalhando === `manual-${a.contribuicao_id}-${a.tipo}` ? 'Registrando...' : 'Enviar pelo WhatsApp'}
-              </button>
-            </div>
-          ))}
+          {previa.avisos.map((a) =>
+            cartao({
+              chave: `${a.contribuicao_id}-${a.tipo}`,
+              a,
+              selo: a.tipo === 'depois' ? '3 dias de atraso' : TIPOS[a.tipo],
+              classeSelo: a.tipo === 'depois' ? 'selo-contrib-atrasado' : 'selo-contrib-pendente',
+              info: `${formatarMoeda(a.valor)} · vence ${formatarData(a.vencimento)}`,
+            }),
+          )}
         </div>
       )}
 
-      <h2 className="subtitulo-membro">Cobrança de atrasados em {formatarData(dia)}</h2>
-      <p className="dica">
-        Quem está com contribuição vencida e ainda não pagou. Você pode mandar uma cobrança por dia para cada um.
-      </p>
+      <h2 className="subtitulo-membro">Atrasados</h2>
       {trabalhando === 'listar' ? null : atrasados.length === 0 ? (
-        <p className="aviso">Ninguém atrasado para cobrar neste dia (ou a cobrança de hoje já foi enviada).</p>
+        <p className="aviso">Ninguém atrasado para cobrar neste dia.</p>
       ) : (
         <div className="lista-pedidos">
-          {atrasados.map((a) => (
-            <div key={`atraso-${a.contribuicao_id}`} className="cartao-pedido">
-              <div className="pedido-topo">
-                <strong>{a.nome}</strong>
-                <span className="selo selo-contrib-atrasado">
-                  {a.dias_atraso} {a.dias_atraso === 1 ? 'dia' : 'dias'} de atraso
-                </span>
-              </div>
-              <p className="pedido-info">
-                {formatarMoeda(a.valor)} · venceu {formatarData(a.vencimento)} · {a.telefone || 'sem telefone'}
-              </p>
-              <p className="pedido-motivo">{a.mensagem}</p>
-              <button
-                className="btn-whats btn-pequeno"
-                onClick={() => enviarManual(a)}
-                disabled={!telefoneWhats(a.telefone) || trabalhando !== ''}
-                title={telefoneWhats(a.telefone) ? 'Abre o seu WhatsApp com a mensagem pronta' : 'Membro sem telefone válido'}
-              >
-                {trabalhando === `manual-${a.contribuicao_id}-${a.tipo}` ? 'Registrando...' : 'Enviar pelo WhatsApp'}
-              </button>
-            </div>
-          ))}
+          {atrasados.map((a) =>
+            cartao({
+              chave: `atraso-${a.contribuicao_id}`,
+              a,
+              selo: `${a.dias_atraso} ${a.dias_atraso === 1 ? 'dia' : 'dias'} de atraso`,
+              classeSelo: 'selo-contrib-atrasado',
+              info: `${formatarMoeda(a.valor)} · venceu ${formatarData(a.vencimento)}`,
+            }),
+          )}
         </div>
       )}
 
-      <h2 className="subtitulo-membro">Últimos avisos</h2>
+      <h2 className="subtitulo-membro">Enviados</h2>
       {historico.length === 0 ? (
-        <p className="aviso">Nenhum aviso registrado ainda.</p>
+        <p className="aviso">Nenhum aviso enviado ainda.</p>
       ) : (
         <div className="tabela-container">
           <table className="tabela">
@@ -270,7 +267,6 @@ export default function AvisosWhatsapp() {
                 <th>Membro</th>
                 <th>Aviso</th>
                 <th>Situação</th>
-                <th>Por</th>
               </tr>
             </thead>
             <tbody>
@@ -278,12 +274,11 @@ export default function AvisosWhatsapp() {
                 <tr key={h.id} title={h.mensagem ?? ''}>
                   <td>{new Date(h.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td>
                   <td>{h.membros?.nome}</td>
-                  <td>{TIPOS[h.tipo]}{h.dia_referencia ? ` (dia ${formatarData(h.dia_referencia)})` : ''}</td>
+                  <td>{TIPOS[h.tipo]}</td>
                   <td>
                     <span className={`selo ${STATUS[h.status]?.classe ?? ''}`}>{STATUS[h.status]?.rotulo ?? h.status}</span>
                     {h.erro && <div className="forma-pag erro-celula">{h.erro}</div>}
                   </td>
-                  <td>{h.disparado_por === 'administrador' ? 'ADM' : 'Automático'}</td>
                 </tr>
               ))}
             </tbody>

@@ -462,5 +462,7 @@ a.btn-principal { text-decoration: none; display: inline-block; text-align: cent
 }
 .btn-whats:hover:not(:disabled) { background: #176b3b; }
 .btn-whats:disabled { opacity: 0.5; cursor: not-allowed; }
+.previa-mensagem { margin: 0 0 10px; }
+.previa-mensagem summary { cursor: pointer; font-size: 0.85rem; color: var(--dourado-escuro); margin-bottom: 6px; }
 .rotulo-dia { display: flex; align-items: center; gap: 8px; color: var(--azul); font-weight: 600; font-size: 0.9rem; }
 .erro-celula { color: var(--erro); white-space: normal; max-width: 280px; }
