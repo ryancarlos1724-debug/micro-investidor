@@ -5,7 +5,7 @@ import { formatarData, formatarMoeda, hojeIso } from '../utils/formatos'
 const TIPOS = {
   antes: '3 dias antes',
   dia: 'No dia',
-  depois: '3 dias depois',
+  depois: 'Depois do vencimento',
 }
 
 const MODOS = {
@@ -39,6 +39,13 @@ function telefoneWhats(tel) {
   return null
 }
 
+// Mesmo texto do aviso "depois" da função avisos-whatsapp (modelo aviso_apos_vencimento)
+function mensagemCobranca(a) {
+  const nome = String(a.nome).split(' ')[0]
+  const link = `${window.location.origin}/membro`
+  return `Olá, ${nome}! Ainda não identificamos o pagamento da sua contribuição de Investidor do Reino, no valor de ${formatarMoeda(a.valor)}, que venceu em ${formatarData(a.vencimento)}. Se você já pagou, por favor desconsidere. Para pagar com Pix, acesse a Área do Investidor: ${link} Qualquer dúvida, fale com a administração. Deus abençoe!`
+}
+
 async function chamarFuncao(corpo) {
   const { data, error } = await supabase.functions.invoke('avisos-whatsapp', { body: corpo })
   if (error) {
@@ -57,6 +64,7 @@ async function chamarFuncao(corpo) {
 export default function AvisosWhatsapp() {
   const [dia, setDia] = useState(hojeIso())
   const [previa, setPrevia] = useState(null) // { modo, dia, avisos }
+  const [atrasados, setAtrasados] = useState([])
   const [historico, setHistorico] = useState([])
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
@@ -79,6 +87,15 @@ export default function AvisosWhatsapp() {
     } catch (e) {
       setErro(e.message)
       setPrevia(null)
+    }
+    const { data: lista, error: erroAtrasados } = await supabase.rpc('atrasados_para_cobrar', { p_dia: d })
+    if (erroAtrasados) {
+      setAtrasados([])
+      if (erroAtrasados.message?.includes('atrasados_para_cobrar')) {
+        setErro('Para a cobrança diária de atrasados, rode o SQL 013 no Supabase.')
+      }
+    } else {
+      setAtrasados((lista ?? []).map((a) => ({ ...a, tipo: 'depois', mensagem: mensagemCobranca(a) })))
     }
     setTrabalhando('')
   }, [])
@@ -193,6 +210,39 @@ export default function AvisosWhatsapp() {
               </div>
               <p className="pedido-info">
                 {formatarMoeda(a.valor)} · vence {formatarData(a.vencimento)} · {a.telefone || 'sem telefone'}
+              </p>
+              <p className="pedido-motivo">{a.mensagem}</p>
+              <button
+                className="btn-whats btn-pequeno"
+                onClick={() => enviarManual(a)}
+                disabled={!telefoneWhats(a.telefone) || trabalhando !== ''}
+                title={telefoneWhats(a.telefone) ? 'Abre o seu WhatsApp com a mensagem pronta' : 'Membro sem telefone válido'}
+              >
+                {trabalhando === `manual-${a.contribuicao_id}-${a.tipo}` ? 'Registrando...' : 'Enviar pelo WhatsApp'}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <h2 className="subtitulo-membro">Cobrança de atrasados em {formatarData(dia)}</h2>
+      <p className="dica">
+        Quem está com contribuição vencida e ainda não pagou. Você pode mandar uma cobrança por dia para cada um.
+      </p>
+      {trabalhando === 'listar' ? null : atrasados.length === 0 ? (
+        <p className="aviso">Ninguém atrasado para cobrar neste dia (ou a cobrança de hoje já foi enviada).</p>
+      ) : (
+        <div className="lista-pedidos">
+          {atrasados.map((a) => (
+            <div key={`atraso-${a.contribuicao_id}`} className="cartao-pedido">
+              <div className="pedido-topo">
+                <strong>{a.nome}</strong>
+                <span className="selo selo-contrib-atrasado">
+                  {a.dias_atraso} {a.dias_atraso === 1 ? 'dia' : 'dias'} de atraso
+                </span>
+              </div>
+              <p className="pedido-info">
+                {formatarMoeda(a.valor)} · venceu {formatarData(a.vencimento)} · {a.telefone || 'sem telefone'}
               </p>
               <p className="pedido-motivo">{a.mensagem}</p>
               <button
