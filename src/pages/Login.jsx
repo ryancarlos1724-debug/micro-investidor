@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../services/AuthContext'
+import { lerMotivoSaida } from '../services/sessao'
 
 export default function Login() {
   const { entrar } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
-  const [erro, setErro] = useState('')
+  const [erro, setErro] = useState(lerMotivoSaida)
   const [enviando, setEnviando] = useState(false)
 
   async function aoEnviar(e) {

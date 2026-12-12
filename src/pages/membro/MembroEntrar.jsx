@@ -2,14 +2,15 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { supabase } from '../../services/supabase'
 import { useAuth } from '../../services/AuthContext'
+import { lerMotivoSaida } from '../../services/sessao'
 
 // Login do membro (e-mail e senha criados pela administração)
 export default function MembroEntrar() {
-  const { session, loading } = useAuth()
+  const { session, loading, loginFeito } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
-  const [erro, setErro] = useState('')
+  const [erro, setErro] = useState(lerMotivoSaida)
   const [enviando, setEnviando] = useState(false)
 
   if (!loading && session) return <Navigate to="/membro" replace />
@@ -21,6 +22,7 @@ export default function MembroEntrar() {
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: senha })
     setEnviando(false)
     if (error) return setErro('E-mail ou senha inválidos.')
+    loginFeito()
     navigate('/membro', { replace: true })
   }
 
