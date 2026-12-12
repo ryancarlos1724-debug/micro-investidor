@@ -452,5 +452,15 @@ a.btn-principal { text-decoration: none; display: inline-block; text-align: cent
 .modo-simulacao { background: #eee; border-color: #888; color: #444; }
 .modo-teste { background: #f6efdc; border-color: var(--dourado); color: var(--dourado-escuro); }
 .modo-real { background: #e6f2ea; border-color: #1e6b3a; color: #1e6b3a; }
+.btn-whats {
+  background: #1e8a4c;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-whats:hover:not(:disabled) { background: #176b3b; }
+.btn-whats:disabled { opacity: 0.5; cursor: not-allowed; }
 .rotulo-dia { display: flex; align-items: center; gap: 8px; color: var(--azul); font-weight: 600; font-size: 0.9rem; }
 .erro-celula { color: var(--erro); white-space: normal; max-width: 280px; }

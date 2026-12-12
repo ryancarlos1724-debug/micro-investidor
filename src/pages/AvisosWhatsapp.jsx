@@ -11,7 +11,7 @@ const TIPOS = {
 const MODOS = {
   simulacao: {
     titulo: 'Modo simulação',
-    texto: 'O WhatsApp ainda não foi configurado. Nada é enviado: os avisos só ficam registrados aqui para você conferir.',
+    texto: 'O envio automático ainda não está ativo. Use o botão "Enviar pelo WhatsApp" em cada aviso: o seu WhatsApp abre com a mensagem pronta, é só tocar em enviar.',
   },
   teste: {
     titulo: 'Modo teste',
@@ -28,6 +28,15 @@ const STATUS = {
   teste: { rotulo: 'Teste', classe: 'selo-contrib-pendente' },
   simulado: { rotulo: 'Simulado', classe: 'selo-contrib-cancelado' },
   erro: { rotulo: 'Erro', classe: 'selo-contrib-atrasado' },
+  manual: { rotulo: 'Enviado (manual)', classe: 'selo-contrib-pago' },
+}
+
+// Telefone no formato do WhatsApp: 55 + DDD + número (igual ao servidor)
+function telefoneWhats(tel) {
+  const d = (tel ?? '').replace(/\D/g, '')
+  if (d.length === 10 || d.length === 11) return '55' + d
+  if ((d.length === 12 || d.length === 13) && d.startsWith('55')) return d
+  return null
 }
 
 async function chamarFuncao(corpo) {
@@ -103,6 +112,36 @@ export default function AvisosWhatsapp() {
     setTrabalhando('')
   }
 
+  // Plano B: abre o WhatsApp do ADM com a mensagem pronta e registra o aviso
+  async function enviarManual(a) {
+    const numero = telefoneWhats(a.telefone)
+    if (!numero) return
+    // Abre antes de qualquer espera, para o navegador não bloquear a janela
+    window.open(`https://wa.me/${numero}?text=${encodeURIComponent(a.mensagem)}`, '_blank', 'noopener')
+    setErro('')
+    setAviso('')
+    setTrabalhando(`manual-${a.contribuicao_id}-${a.tipo}`)
+    const { error } = await supabase.rpc('registrar_aviso_manual', {
+      p_contribuicao_id: a.contribuicao_id,
+      p_tipo: a.tipo,
+      p_dia: dia,
+      p_telefone: numero,
+      p_mensagem: a.mensagem,
+    })
+    setTrabalhando('')
+    if (error) {
+      setErro(
+        error.message?.includes('registrar_aviso_manual')
+          ? 'O WhatsApp abriu, mas o aviso não foi registrado: rode o SQL 012 no Supabase.'
+          : `O WhatsApp abriu, mas o aviso não foi registrado: ${error.message}`,
+      )
+      return
+    }
+    setAviso(`WhatsApp aberto para ${a.nome}. Confira a mensagem e toque em enviar.`)
+    await carregarHistorico()
+    await verPrevia(dia)
+  }
+
   const modo = previa ? MODOS[previa.modo] : null
 
   return (
@@ -156,6 +195,14 @@ export default function AvisosWhatsapp() {
                 {formatarMoeda(a.valor)} · vence {formatarData(a.vencimento)} · {a.telefone || 'sem telefone'}
               </p>
               <p className="pedido-motivo">{a.mensagem}</p>
+              <button
+                className="btn-whats btn-pequeno"
+                onClick={() => enviarManual(a)}
+                disabled={!telefoneWhats(a.telefone) || trabalhando !== ''}
+                title={telefoneWhats(a.telefone) ? 'Abre o seu WhatsApp com a mensagem pronta' : 'Membro sem telefone válido'}
+              >
+                {trabalhando === `manual-${a.contribuicao_id}-${a.tipo}` ? 'Registrando...' : 'Enviar pelo WhatsApp'}
+              </button>
             </div>
           ))}
         </div>
