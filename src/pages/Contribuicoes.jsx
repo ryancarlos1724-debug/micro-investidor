@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../services/supabase'
 import { formatarData, formatarMoeda, hojeIso } from '../utils/formatos'
 import ModalPix from '../components/ModalPix'
+import { diaDeReferencia, useDiaReferencia } from '../services/diaTeste'
 
 const ROTULOS = {
   pendente: 'Pendente',
@@ -18,7 +19,7 @@ function situacao(c, hoje) {
 }
 
 function mesAtual() {
-  return hojeIso().slice(0, 7) // "AAAA-MM"
+  return diaDeReferencia().slice(0, 7) // "AAAA-MM"
 }
 
 function nomeDoMes(mes) {
@@ -37,7 +38,7 @@ export default function Contribuicoes() {
   const [filtro, setFiltro] = useState('todos')
   const [gerando, setGerando] = useState(false)
   const [acao, setAcao] = useState(null) // { tipo: 'baixa'|'desfazer'|'cancelar', contribuicao }
-  const hoje = hojeIso()
+  const hoje = useDiaReferencia() // dia de teste, se houver
 
   const carregar = useCallback(async () => {
     setCarregando(true)

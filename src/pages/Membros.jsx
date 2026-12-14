@@ -84,7 +84,7 @@ export default function Membros() {
         <input
           className="campo-busca"
           type="search"
-          placeholder="Buscar por nome, e-mail, telefone ou CPF"
+          placeholder="Buscar por nome, e-mail, telefone, CPF ou CNPJ"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
         />
@@ -115,7 +115,7 @@ export default function Membros() {
                 <tr>
                   <th>Nome</th>
                   <th>Telefone</th>
-                  <th>CPF</th>
+                  <th>CPF/CNPJ</th>
                   <th className="num">Valor</th>
                   <th className="num">Vence dia</th>
                   <th>Desde</th>

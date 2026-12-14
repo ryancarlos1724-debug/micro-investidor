@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { enderecoSite } from '../utils/formatos'
 
 export const STATUS_PEDIDO = {
   pendente: 'Aguardando contato',
@@ -23,7 +24,7 @@ export function avisarPedidosAtualizados() {
 }
 
 export function linkSaida(token) {
-  return `${window.location.origin}/saida/${token}`
+  return `${enderecoSite()}/saida/${token}`
 }
 
 export function linkWhatsApp(telefone) {

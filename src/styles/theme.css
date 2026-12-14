@@ -49,7 +49,7 @@ body {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   border-top: 4px solid var(--dourado);
 }
-.login-logo { display: block; margin: 0 auto 12px; max-width: 120px; }
+.login-logo { display: block; margin: 0 auto 12px; width: 100%; max-width: 260px; }
 .login-cartao h1 { text-align: center; color: var(--azul); font-size: 1.4rem; margin: 0 0 4px; }
 .login-cartao p.sub { text-align: center; color: #555; margin: 0 0 24px; font-size: 0.9rem; }
 .campo { margin-bottom: 16px; }
@@ -337,7 +337,7 @@ body {
 
 /* Página pública do membro */
 .cartao-publico { max-width: 480px; }
-.logo-publico { max-width: 220px; }
+.logo-publico { max-width: 280px; }
 .cartao-publico textarea {
   width: 100%;
   padding: 10px 12px;
@@ -475,8 +475,8 @@ a.btn-principal { text-decoration: none; display: inline-block; text-align: cent
 }
 .entrada-logo {
   position: relative;
-  width: min(115vw, 560px);
-  aspect-ratio: 400 / 283;
+  width: min(88vw, 520px);
+  aspect-ratio: 400 / 110;
 }
 .entrada-logo img {
   position: absolute;
@@ -518,3 +518,18 @@ a.btn-principal { text-decoration: none; display: inline-block; text-align: cent
 .previa-mensagem summary { cursor: pointer; font-size: 0.85rem; color: var(--dourado-escuro); margin-bottom: 6px; }
 .rotulo-dia { display: flex; align-items: center; gap: 8px; color: var(--azul); font-weight: 600; font-size: 0.9rem; }
 .erro-celula { color: var(--erro); white-space: normal; max-width: 280px; }
+
+/* Campo de senha com botão de mostrar/esconder */
+.campo-senha { position: relative; }
+.campo-senha input { padding-right: 104px; }
+.btn-olho {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  display: flex; align-items: center; gap: 4px;
+  background: none; border: none; border-radius: 6px; padding: 6px 8px;
+  color: var(--dourado-escuro); font-size: .82rem; font-weight: 600; cursor: pointer;
+}
+.btn-olho:hover { background: #f6efdc; }
+.btn-olho:focus-visible { outline: 2px solid var(--dourado); }
+
+/* Faixa do "dia de teste" (simulação de data) */
+.faixa-dia-teste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }

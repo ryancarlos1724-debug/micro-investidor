@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../services/supabase'
-import { formatarData, formatarMoeda, hojeIso } from '../utils/formatos'
+import { enderecoSite, formatarData, formatarMoeda, hojeIso } from '../utils/formatos'
+import { definirDiaTeste, useDiaReferencia } from '../services/diaTeste'
 
 const TIPOS = {
   antes: '3 dias antes',
@@ -42,7 +43,7 @@ function telefoneWhats(tel) {
 // Mesmo texto do aviso "depois" da função avisos-whatsapp (modelo aviso_apos_vencimento)
 function mensagemCobranca(a) {
   const nome = String(a.nome).split(' ')[0]
-  const link = `${window.location.origin}/membro`
+  const link = `${enderecoSite()}/membro`
   return `Olá, ${nome}! Ainda não identificamos o pagamento da sua contribuição de Investidor do Reino, no valor de ${formatarMoeda(a.valor)}, que venceu em ${formatarData(a.vencimento)}. Se você já pagou, por favor desconsidere. Para pagar com Pix, acesse a Área do Investidor: ${link} Qualquer dúvida, fale com a administração. Deus abençoe!`
 }
 
@@ -62,7 +63,9 @@ async function chamarFuncao(corpo) {
 }
 
 export default function AvisosWhatsapp() {
-  const [dia, setDia] = useState(hojeIso())
+  // O dia escolhido aqui vira o "dia de teste" do sistema todo (status de atrasado)
+  const dia = useDiaReferencia()
+  const setDia = definirDiaTeste
   const [previa, setPrevia] = useState(null) // { modo, dia, avisos }
   const [atrasados, setAtrasados] = useState([])
   const [historico, setHistorico] = useState([])

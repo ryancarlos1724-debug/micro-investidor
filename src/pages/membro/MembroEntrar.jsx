@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import CampoSenha from '../../components/CampoSenha'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { supabase } from '../../services/supabase'
 import { useAuth } from '../../services/AuthContext'
@@ -29,7 +30,7 @@ export default function MembroEntrar() {
   return (
     <div className="login-fundo">
       <form className="login-cartao" onSubmit={aoEnviar}>
-        <img src="/logo.png" alt="Investidores do Reino" className="login-logo" />
+        <img src="/logo.svg" alt="Micro Investidor" className="login-logo" />
         <h1>Área do Investidor</h1>
         <p className="sub">Entre com o e-mail e a senha que você recebeu da igreja</p>
 
@@ -41,7 +42,7 @@ export default function MembroEntrar() {
         </div>
         <div className="campo">
           <label htmlFor="senha">Senha</label>
-          <input id="senha" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} required autoComplete="current-password" />
+          <CampoSenha id="senha" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" />
         </div>
 
         <button className="btn-principal" disabled={enviando}>

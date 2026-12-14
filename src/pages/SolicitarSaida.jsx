@@ -44,7 +44,7 @@ export default function SolicitarSaida() {
   return (
     <div className="login-fundo">
       <div className="login-cartao cartao-publico">
-        <img src="/logo.png" alt="Investidores do Reino" className="login-logo logo-publico" />
+        <img src="/logo.svg" alt="Micro Investidor" className="login-logo logo-publico" />
 
         {estado === 'carregando' && <p className="sub">Carregando...</p>}
 

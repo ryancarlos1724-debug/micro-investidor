@@ -111,14 +111,14 @@ Deno.serve(async (req) => {
       .maybeSingle()
     if (existente?.pix_copia_cola) return resposta({ pagamento: existente })
 
-    // 4) Cliente no Asaas (exige CPF)
+    // 4) Cliente no Asaas (exige CPF ou CNPJ)
     // deno-lint-ignore no-explicit-any
     const m = c.membros as any
     const cpf = (m?.cpf ?? '').replace(/\D/g, '')
-    if (cpf.length !== 11) {
+    if (cpf.length !== 11 && cpf.length !== 14) {
       return resposta({
         erro: ehAdmin
-          ? `Cadastre o CPF de ${m?.nome ?? 'membro'} para gerar Pix (o Asaas exige).`
+          ? `Cadastre o CPF de ${m?.nome ?? 'membro'} para gerar Pix (o Asaas exige CPF ou CNPJ).`
           : 'Seu CPF não está no cadastro, e ele é obrigatório para o Pix. Fale com a administração da igreja.',
       }, 400)
     }

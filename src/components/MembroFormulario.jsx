@@ -3,12 +3,14 @@ import { supabase } from '../services/supabase'
 import { linkSaida, linkWhatsApp } from '../services/pedidos'
 import {
   converterValor,
+  enderecoSite,
   formatarCpf,
   formatarData,
   formatarMoeda,
   hojeIso,
   somenteDigitos,
-  validarCpf,
+  tipoDocumento,
+  validarDocumento,
 } from '../utils/formatos'
 
 // membro = null para cadastrar um novo; ou o membro (com .plano) para editar
@@ -34,7 +36,12 @@ export default function MembroFormulario({ membro, aoFechar, aoSalvar, aoAlterar
 
   function validar() {
     if (!form.nome.trim()) return 'Informe o nome do membro.'
-    if (form.cpf && !validarCpf(form.cpf)) return 'CPF inválido. Confira os números ou deixe em branco.'
+    if (form.cpf && !validarDocumento(form.cpf)) {
+      const tipo = tipoDocumento(form.cpf)
+      return tipo
+        ? `${tipo} inválido. Confira os números ou deixe em branco.`
+        : 'Documento inválido: digite um CPF (11 números) ou um CNPJ (14 números), ou deixe em branco.'
+    }
     const tel = somenteDigitos(form.telefone)
     if (form.telefone && (tel.length < 10 || tel.length > 11)) return 'Telefone deve ter DDD + número (10 ou 11 dígitos).'
     const valor = converterValor(form.valor)
@@ -131,8 +138,8 @@ export default function MembroFormulario({ membro, aoFechar, aoSalvar, aoAlterar
 
         <div className="linha-campos">
           <div className="campo">
-            <label htmlFor="cpf">CPF (obrigatório para pagar por Pix)</label>
-            <input id="cpf" value={form.cpf} onChange={alterar('cpf')} placeholder="000.000.000-00" />
+            <label htmlFor="cpf">CPF ou CNPJ (obrigatório para pagar por Pix)</label>
+            <input id="cpf" value={form.cpf} onChange={alterar('cpf')} placeholder="CPF ou CNPJ (igreja)" onBlur={() => setForm((f) => ({ ...f, cpf: formatarCpf(f.cpf) }))} />
           </div>
           <div className="campo">
             <label htmlFor="data_inicio">Membro desde *</label>
@@ -249,7 +256,13 @@ function traduzirErro(err) {
   if (msg.includes('row-level security') || err?.code === '42501') {
     return 'Sem permissão para salvar. Verifique se você está logado como administrador.'
   }
-  if (err?.code === '23505') return 'Já existe um registro com esses dados (possível duplicidade).'
+  if (err?.code === '23505') {
+    const det = `${msg} ${err?.details ?? ''}`.toLowerCase()
+    if (det.includes('cpf')) return 'Este CPF/CNPJ já está cadastrado em outro membro.'
+    if (det.includes('telefone')) return 'Este telefone já está em outro membro. Rode o SQL 015 no Supabase para permitir o mesmo telefone em mais de um cadastro (ex.: igreja e pessoa).'
+    if (det.includes('email')) return 'Este e-mail já está cadastrado em outro membro. Use outro e-mail ou deixe em branco.'
+    return 'Já existe um registro com esses dados (possível duplicidade).'
+  }
   if (err?.code === '23514') return `Valor não permitido pelo banco: ${msg}`
   return msg || 'Erro ao salvar. Tente novamente.'
 }
@@ -292,7 +305,7 @@ function AcessoApp({ membro, aoAlterar }) {
 
   const primeiroNome = membro.nome.split(' ')[0]
   const mensagem = resultado
-    ? `Olá, ${primeiroNome}! Seu acesso à Área do Investidor do Reino está pronto.\n\nEntre em: ${window.location.origin}/membro/entrar\nE-mail: ${resultado.email}\nSenha provisória: ${resultado.senha}\n\nNo primeiro acesso você vai criar sua própria senha. Lá você vê suas contribuições e pode pagar com Pix.\n\nDeus abençoe!`
+    ? `Olá, ${primeiroNome}! Seu acesso à Área do Investidor do Reino está pronto.\n\nToque no link para entrar:\n${enderecoSite()}/membro/entrar\n\nE-mail: ${resultado.email}\nSenha provisória: ${resultado.senha}\n\nNo primeiro acesso você vai criar sua própria senha. Lá você vê suas contribuições e pode pagar com Pix.\n\nDeus abençoe!`
     : ''
   const whats = linkWhatsApp(membro.telefone)
 

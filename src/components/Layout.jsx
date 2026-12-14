@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../services/AuthContext'
 import { contarPedidosAbertos } from '../services/pedidos'
+import { definirDiaTeste, useDiaTeste } from '../services/diaTeste'
+import { formatarData } from '../utils/formatos'
 
 const itensMenu = [
   { para: '/', rotulo: 'Dashboard', fim: true },
@@ -16,6 +18,7 @@ export default function Layout() {
   const [menuAberto, setMenuAberto] = useState(false)
   const [pedidosAbertos, setPedidosAbertos] = useState(0)
   const location = useLocation()
+  const diaTeste = useDiaTeste()
 
   // Atualiza o contador ao trocar de página e quando um pedido é atendido
   useEffect(() => {
@@ -33,7 +36,7 @@ export default function Layout() {
     <div className="painel">
       <aside className={`menu-lateral ${menuAberto ? 'aberto' : ''}`}>
         <div className="marca">
-          <img src="/logo.png" alt="Investidores do Reino" className="marca-logo" />
+          <img src="/logo.svg" alt="Micro Investidor" className="marca-logo" />
         </div>
 
         <nav className="navegacao">
@@ -68,6 +71,14 @@ export default function Layout() {
         </header>
 
         <main className="pagina">
+          {diaTeste && (
+            <div className="aviso-modo modo-teste faixa-dia-teste">
+              <span>
+                <strong>Modo teste de datas:</strong> o sistema está calculando atrasos como se hoje fosse {formatarData(diaTeste)}.
+              </span>
+              <button className="btn-secundario btn-pequeno" onClick={() => definirDiaTeste(null)}>Voltar para hoje</button>
+            </div>
+          )}
           <Outlet />
         </main>
       </div>

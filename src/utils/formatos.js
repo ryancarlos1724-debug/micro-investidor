@@ -29,17 +29,48 @@ export function validarCpf(cpf) {
   return true
 }
 
-export function formatarCpf(cpf) {
-  const d = somenteDigitos(cpf)
-  if (d.length !== 11) return cpf ?? ''
-  return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')
+export function validarCnpj(cnpj) {
+  const d = somenteDigitos(cnpj)
+  if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false
+  const calcular = (tamanho) => {
+    let soma = 0
+    let peso = tamanho - 7
+    for (let i = 0; i < tamanho; i++) {
+      soma += Number(d[i]) * peso--
+      if (peso < 2) peso = 9
+    }
+    const resto = soma % 11
+    return resto < 2 ? 0 : 11 - resto
+  }
+  return calcular(12) === Number(d[12]) && calcular(13) === Number(d[13])
 }
 
-// Na listagem mostramos só parte do CPF (LGPD)
-export function mascararCpf(cpf) {
-  const d = somenteDigitos(cpf)
-  if (d.length !== 11) return '—'
-  return `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`
+// Documento do membro: CPF (pessoa) ou CNPJ (igreja/empresa)
+export function tipoDocumento(doc) {
+  const n = somenteDigitos(doc).length
+  return n === 11 ? 'CPF' : n === 14 ? 'CNPJ' : null
+}
+
+export function validarDocumento(doc) {
+  const tipo = tipoDocumento(doc)
+  if (tipo === 'CPF') return validarCpf(doc)
+  if (tipo === 'CNPJ') return validarCnpj(doc)
+  return false
+}
+
+export function formatarCpf(doc) {
+  const d = somenteDigitos(doc)
+  if (d.length === 11) return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')
+  if (d.length === 14) return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5')
+  return doc ?? ''
+}
+
+// Na listagem mostramos só parte do CPF (LGPD). CNPJ não é dado pessoal: aparece inteiro.
+export function mascararCpf(doc) {
+  const d = somenteDigitos(doc)
+  if (d.length === 11) return `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`
+  if (d.length === 14) return formatarCpf(d)
+  return '—'
 }
 
 export function formatarTelefone(tel) {
@@ -60,4 +91,16 @@ export function hojeIso() {
   const mes = String(d.getMonth() + 1).padStart(2, '0')
   const dia = String(d.getDate()).padStart(2, '0')
   return `${d.getFullYear()}-${mes}-${dia}`
+}
+
+// Endereço público do site, usado nos links das mensagens de WhatsApp.
+// Se o ADM estiver usando o sistema no computador (localhost), o link
+// "localhost" não abre no celular do membro, então usamos o site publicado.
+const SITE_PUBLICADO = 'https://investidores-do-reino-gamma.vercel.app'
+export function enderecoSite() {
+  const configurado = import.meta.env.VITE_SITE_URL
+  if (configurado) return configurado.replace(/\/$/, '')
+  const origem = window.location.origin
+  if (/localhost|127\.0\.0\.1|\[::1\]/.test(origem)) return SITE_PUBLICADO
+  return origem
 }

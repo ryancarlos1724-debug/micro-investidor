@@ -2,15 +2,16 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../services/supabase'
 import { contarPedidosAbertos } from '../services/pedidos'
-import { formatarMoeda, hojeIso } from '../utils/formatos'
+import { formatarMoeda } from '../utils/formatos'
+import { useDiaReferencia } from '../services/diaTeste'
 
 export default function Dashboard() {
   const [dados, setDados] = useState(null)
+  const hoje = useDiaReferencia() // dia de teste, se houver
 
   useEffect(() => {
     let ativo = true
     async function carregar() {
-      const hoje = hojeIso()
       const competencia = `${hoje.slice(0, 7)}-01`
       const [membrosRes, doMesRes, atrasoRes, pedidos] = await Promise.all([
         supabase
@@ -45,7 +46,7 @@ export default function Dashboard() {
     return () => {
       ativo = false
     }
-  }, [])
+  }, [hoje])
 
   return (
     <>

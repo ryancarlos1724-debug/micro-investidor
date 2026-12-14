@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import CampoSenha from '../../components/CampoSenha'
 import { supabase } from '../../services/supabase'
 import { useAuth } from '../../services/AuthContext'
 
@@ -32,7 +33,7 @@ export default function TrocarSenha({ primeiroAcesso = false, aoTerminar }) {
   return (
     <div className="login-fundo">
       <form className="login-cartao" onSubmit={aoEnviar}>
-        <img src="/logo.png" alt="Investidores do Reino" className="login-logo" />
+        <img src="/logo.svg" alt="Micro Investidor" className="login-logo" />
         <h1>{primeiroAcesso ? 'Crie sua senha' : 'Trocar senha'}</h1>
         <p className="sub">
           {primeiroAcesso
@@ -44,11 +45,11 @@ export default function TrocarSenha({ primeiroAcesso = false, aoTerminar }) {
 
         <div className="campo">
           <label htmlFor="nova">Nova senha (mínimo 8 caracteres)</label>
-          <input id="nova" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} required autoComplete="new-password" />
+          <CampoSenha id="nova" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="new-password" />
         </div>
         <div className="campo">
           <label htmlFor="confirma">Repita a nova senha</label>
-          <input id="confirma" type="password" value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} required autoComplete="new-password" />
+          <CampoSenha id="confirma" value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} autoComplete="new-password" />
         </div>
 
         <button className="btn-principal" disabled={salvando}>

@@ -140,7 +140,7 @@ function Area({ sair, userId }) {
             <dt>Nome</dt><dd>{membro.nome}</dd>
             <dt>E-mail</dt><dd>{membro.email || '—'}</dd>
             <dt>Telefone</dt><dd>{formatarTelefone(membro.telefone)}</dd>
-            <dt>CPF</dt><dd>{membro.cpf_final ? `***.***.***-${membro.cpf_final}` : '—'}</dd>
+            <dt>CPF/CNPJ</dt><dd>{membro.cpf_final ? `terminado em ${membro.cpf_final}` : "—"}</dd>
             <dt>Investidor desde</dt><dd>{formatarData(membro.data_inicio)}</dd>
             <dt>Situação</dt><dd>{membro.status === 'ativo' ? 'Ativo' : 'Inativo'}</dd>
           </dl>
@@ -195,7 +195,7 @@ function Moldura({ sair, children }) {
   return (
     <div className="membro-fundo">
       <header className="membro-topo">
-        <img src="/logo.png" alt="Investidores do Reino" className="membro-logo" />
+        <img src="/logo.svg" alt="Micro Investidor" className="membro-logo" />
         <button className="btn-sair" onClick={sair}>Sair da conta</button>
       </header>
       <main className="membro-conteudo">{children}</main>

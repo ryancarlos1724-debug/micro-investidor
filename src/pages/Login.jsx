@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import CampoSenha from '../components/CampoSenha'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../services/AuthContext'
 import { lerMotivoSaida } from '../services/sessao'
@@ -28,7 +29,7 @@ export default function Login() {
   return (
     <div className="login-fundo">
       <form className="login-cartao" onSubmit={aoEnviar}>
-        <img src="/logo.png" alt="Investidores do Reino" className="login-logo" />
+        <img src="/logo.svg" alt="Micro Investidor" className="login-logo" />
         <h1>Investidores do Reino</h1>
         <p className="sub">Acesso administrativo</p>
 
@@ -40,7 +41,7 @@ export default function Login() {
         </div>
         <div className="campo">
           <label htmlFor="senha">Senha</label>
-          <input id="senha" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} required autoComplete="current-password" />
+          <CampoSenha id="senha" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" />
         </div>
 
         <button className="btn-principal" disabled={enviando}>

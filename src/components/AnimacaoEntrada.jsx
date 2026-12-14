@@ -2,8 +2,8 @@ import { useEffect } from 'react'
 
 // Animação logo depois do login:
 // a seta do logo sobe do meio da tela até o lugar dela e o nome
-// "Investidores do Reino" aparece ao lado. Depois a tela some sozinha.
-// Usa o mesmo /logo.png cortado em duas partes (seta | nome).
+// "Micro Investidor" aparece ao lado. Depois a tela some sozinha.
+// Usa o mesmo /logo.svg cortado em duas partes (seta | nome).
 const DURACAO_MS = 2600
 
 export default function AnimacaoEntrada({ aoTerminar }) {
@@ -16,8 +16,8 @@ export default function AnimacaoEntrada({ aoTerminar }) {
   return (
     <div className="entrada-fundo" aria-hidden="true">
       <div className="entrada-logo">
-        <img src="/logo.png" alt="" className="entrada-seta" />
-        <img src="/logo.png" alt="" className="entrada-nome" />
+        <img src="/logo.svg" alt="" className="entrada-seta" />
+        <img src="/logo.svg" alt="" className="entrada-nome" />
       </div>
     </div>
   )
