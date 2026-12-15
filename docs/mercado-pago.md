@@ -1,7 +1,7 @@
 # Ligar o Mercado Pago (passo a passo)
 
 Nunca mande o Access Token nem a assinatura secreta por mensagem. Eles só vão nos **Secrets** do Supabase.
-Comece com as credenciais de **teste**. Enquanto isso, o site continua usando o Asaas.
+Comece com as credenciais de **teste**. Enquanto isso, o Pix fica escondido no site (`PIX_ATIVO = false`) e a baixa é manual.
 
 ## 1. Banco de dados
 No Supabase, em **SQL Editor**, rode `supabase/sql/016_mercado_pago.sql`. No fim devem aparecer 2 linhas.
@@ -38,7 +38,7 @@ Em **Edge Functions > Secrets**, crie:
 | `MERCADOPAGO_EMAIL_PADRAO` | opcional: e-mail da igreja, para membros sem e-mail |
 
 ## 6. Trocar o site para o Mercado Pago
-Em `src/services/pix.js`, troque `'asaas'` por `'mercadopago'` e publique o site.
+Em `src/services/pix.js`, troque `'asaas'` por `'mercadopago'`, mude `PIX_ATIVO` para `true` e publique o site. Isso mostra de novo os botões de Pix.
 
 **Atenção:** no modo de teste o Pix é aprovado sozinho, sem dinheiro de verdade. Gere Pix só para um membro de teste.
 

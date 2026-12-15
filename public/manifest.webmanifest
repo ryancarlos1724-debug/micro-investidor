@@ -1,7 +1,7 @@
 {
   "name": "Micro Investidor",
   "short_name": "Micro Investidor",
-  "description": "Área do Investidor: suas contribuições, Pix e solicitações.",
+  "description": "Área do Investidor: suas contribuições e solicitações.",
   "start_url": "/membro",
   "scope": "/",
   "display": "standalone",

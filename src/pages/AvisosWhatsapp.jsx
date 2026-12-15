@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../services/supabase'
 import { buscarTudo } from '../services/buscarTudo'
+import { PIX_ATIVO } from '../services/pix'
 import { enderecoSite, formatarData, formatarMoeda, hojeIso } from '../utils/formatos'
 import { definirDiaTeste, useDiaReferencia } from '../services/diaTeste'
 
@@ -41,11 +42,23 @@ function telefoneWhats(tel) {
   return null
 }
 
-// Mesmo texto do aviso "depois" da função avisos-whatsapp (modelo aviso_apos_vencimento)
-function mensagemCobranca(a) {
-  const nome = String(a.nome).split(' ')[0]
+// Mensagem pronta do envio manual: antes, no dia ou depois do vencimento.
+// Só fala em Pix quando ele está ligado (services/pix.js)
+function mensagemAviso(a) {
+  const nome = a.nome.split(' ')[0]
+  const valor = formatarMoeda(a.valor)
+  const venc = formatarData(a.vencimento)
   const link = `${enderecoSite()}/membro`
-  return `Olá, ${nome}! Ainda não identificamos o pagamento da sua contribuição de Micro Investidor, no valor de ${formatarMoeda(a.valor)}, que venceu em ${formatarData(a.vencimento)}. Se você já pagou, por favor desconsidere. Para pagar com Pix, acesse a Área do Investidor: ${link} Qualquer dúvida, fale com a administração. Deus abençoe!`
+  const pagar = PIX_ATIVO
+    ? `Para pagar com Pix, acesse a Área do Investidor: ${link} `
+    : `Para ver suas contribuições, acesse a Área do Investidor: ${link} Para pagar, fale com a administração. `
+  if (a.tipo === 'antes') {
+    return `Olá, ${nome}! Passando para lembrar que sua contribuição de Micro Investidor, no valor de ${valor}, vence em ${venc}. ${pagar}Deus abençoe!`
+  }
+  if (a.tipo === 'dia') {
+    return `Olá, ${nome}! Sua contribuição de Micro Investidor, no valor de ${valor}, vence hoje, ${venc}. ${pagar}Deus abençoe!`
+  }
+  return `Olá, ${nome}! Ainda não identificamos o pagamento da sua contribuição de Micro Investidor, no valor de ${valor}, que venceu em ${venc}. Se você já pagou, por favor desconsidere. ${pagar}${PIX_ATIVO ? 'Qualquer dúvida, fale com a administração. ' : ''}Deus abençoe!`
 }
 
 async function chamarFuncao(corpo) {
@@ -88,7 +101,8 @@ export default function AvisosWhatsapp() {
     setErro('')
     setTrabalhando('listar')
     try {
-      setPrevia(await chamarFuncao({ dia: d, so_listar: true }))
+      const r = await chamarFuncao({ dia: d, so_listar: true })
+      setPrevia({ ...r, avisos: r.avisos.map((a) => ({ ...a, mensagem: mensagemAviso(a) })) })
     } catch (e) {
       setErro(e.message)
       setPrevia(null)
@@ -104,7 +118,7 @@ export default function AvisosWhatsapp() {
         setErro('Para a cobrança diária de atrasados, rode o SQL 013 no Supabase.')
       }
     } else {
-      setAtrasados((lista ?? []).map((a) => ({ ...a, tipo: 'depois', mensagem: mensagemCobranca(a) })))
+      setAtrasados((lista ?? []).map((a) => ({ ...a, tipo: 'depois', mensagem: mensagemAviso({ ...a, tipo: 'depois' }) })))
     }
     setTrabalhando('')
   }, [])

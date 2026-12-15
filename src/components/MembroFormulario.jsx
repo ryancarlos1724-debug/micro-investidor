@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../services/supabase'
 import { linkSaida, linkWhatsApp } from '../services/pedidos'
+import { PIX_ATIVO } from '../services/pix'
 import {
   converterValor,
   enderecoSite,
@@ -138,7 +139,7 @@ export default function MembroFormulario({ membro, aoFechar, aoSalvar, aoAlterar
 
         <div className="linha-campos">
           <div className="campo">
-            <label htmlFor="cpf">CPF ou CNPJ (obrigatório para pagar por Pix)</label>
+            <label htmlFor="cpf">CPF ou CNPJ{PIX_ATIVO && ' (obrigatório para pagar por Pix)'}</label>
             <input id="cpf" value={form.cpf} onChange={alterar('cpf')} placeholder="CPF ou CNPJ (igreja)" onBlur={() => setForm((f) => ({ ...f, cpf: formatarCpf(f.cpf) }))} />
           </div>
           <div className="campo">
@@ -305,7 +306,7 @@ function AcessoApp({ membro, aoAlterar }) {
 
   const primeiroNome = membro.nome.split(' ')[0]
   const mensagem = resultado
-    ? `Olá, ${primeiroNome}! Seu acesso à Área do Micro Investidor está pronto.\n\nToque no link para entrar:\n${enderecoSite()}/membro/entrar\n\nE-mail: ${resultado.email}\nSenha provisória: ${resultado.senha}\n\nNo primeiro acesso você vai criar sua própria senha. Lá você vê suas contribuições e pode pagar com Pix.\n\nDeus abençoe!`
+    ? `Olá, ${primeiroNome}! Seu acesso à Área do Micro Investidor está pronto.\n\nToque no link para entrar:\n${enderecoSite()}/membro/entrar\n\nE-mail: ${resultado.email}\nSenha provisória: ${resultado.senha}\n\nNo primeiro acesso você vai criar sua própria senha. Lá você vê suas contribuições${PIX_ATIVO ? ' e pode pagar com Pix' : ''}.\n\nDeus abençoe!`
     : ''
   const whats = linkWhatsApp(membro.telefone)
 

@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom'
 import { supabase } from '../../services/supabase'
 import { useAuth } from '../../services/AuthContext'
 import ModalPix from '../../components/ModalPix'
+import { PIX_ATIVO } from '../../services/pix'
 import { formatarData, formatarMoeda, formatarTelefone, hojeIso } from '../../utils/formatos'
 import TrocarSenha from './TrocarSenha'
 import PedidoSaidaMembro from './PedidoSaidaMembro'
@@ -123,7 +124,10 @@ function Area({ sair, userId }) {
               <p className="texto-ok">Tudo em dia. Obrigado pela sua fidelidade!</p>
             </div>
           ) : (
-            <ListaContribuicoes lista={emAberto} hoje={hoje} aoPagar={setPix} />
+            <>
+              <ListaContribuicoes lista={emAberto} hoje={hoje} aoPagar={setPix} />
+              {!PIX_ATIVO && <p className="dica">Para pagar, fale com a administração da igreja.</p>}
+            </>
           )}
         </>
       )}
@@ -181,7 +185,7 @@ function ListaContribuicoes({ lista, hoje, aoPagar }) {
             ) : (
               <div className="acao-contribuicao">
                 <span className={`selo selo-contrib-${s}`}>{ROTULOS[s]}</span>
-                <button className="btn-principal btn-pequeno" onClick={() => aoPagar(c)}>Pagar com Pix</button>
+                {PIX_ATIVO && <button className="btn-principal btn-pequeno" onClick={() => aoPagar(c)}>Pagar com Pix</button>}
               </div>
             )}
           </div>

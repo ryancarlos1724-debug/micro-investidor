@@ -3,7 +3,7 @@ import { supabase } from '../services/supabase'
 import { formatarData, formatarMoeda, hojeIso } from '../utils/formatos'
 import ModalPix from '../components/ModalPix'
 import { buscarTudo } from '../services/buscarTudo'
-import { PROVEDOR_PIX } from '../services/pix'
+import { PIX_ATIVO, PROVEDOR_PIX } from '../services/pix'
 import { diaDeReferencia, useDiaReferencia } from '../services/diaTeste'
 
 const ROTULOS = {
@@ -210,9 +210,11 @@ export default function Contribuicoes() {
                     <td className="acoes-linha">
                       {(s === 'pendente' || s === 'atrasado') && (
                         <>
-                          <button className="btn-link" onClick={() => setAcao({ tipo: 'pix', contribuicao: c })}>
-                            {c.pagamentos?.some((p) => p.provedor === PROVEDOR_PIX && p.status === 'pendente') ? 'Ver Pix' : 'Gerar Pix'}
-                          </button>
+                          {PIX_ATIVO && (
+                            <button className="btn-link" onClick={() => setAcao({ tipo: 'pix', contribuicao: c })}>
+                              {c.pagamentos?.some((p) => p.provedor === PROVEDOR_PIX && p.status === 'pendente') ? 'Ver Pix' : 'Gerar Pix'}
+                            </button>
+                          )}
                           <button className="btn-link" onClick={() => setAcao({ tipo: 'baixa', contribuicao: c })}>Dar baixa</button>
                           <button className="btn-link texto-cinza" onClick={() => setAcao({ tipo: 'cancelar', contribuicao: c })}>Cancelar</button>
                         </>

@@ -1,5 +1,9 @@
 import { supabase } from './supabase'
 
+// Interruptor do Pix: false esconde os botões e tira o Pix das mensagens.
+// Ligar (true) só quando o Pix de verdade estiver configurado.
+export const PIX_ATIVO = false
+
 // Quem gera os Pix novos: 'asaas' ou 'mercadopago'.
 // Trocar para 'mercadopago' só depois de configurar as funções no Supabase.
 export const PROVEDOR_PIX = import.meta.env.VITE_PROVEDOR_PIX ?? 'asaas'
