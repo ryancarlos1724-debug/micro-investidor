@@ -28,3 +28,9 @@ dist-ssr
 .env.*
 !.env.example
 .vercel
+
+# Planilhas e cópias do banco podem ter dados de membros (nunca enviar ao Git)
+*.csv
+*.xlsx
+*.dump
+backup*.sql
