@@ -9,13 +9,14 @@ import {
   formatarData,
   formatarMoeda,
   hojeIso,
+  normalizarNome,
   somenteDigitos,
   tipoDocumento,
   validarDocumento,
 } from '../utils/formatos'
 
 // membro = null para cadastrar um novo; ou o membro (com .plano) para editar
-export default function MembroFormulario({ membro, aoFechar, aoSalvar, aoAlterarAcesso }) {
+export default function MembroFormulario({ membro, membros = [], aoFechar, aoSalvar, aoAlterarAcesso }) {
   const editando = Boolean(membro)
   const [form, setForm] = useState({
     nome: membro?.nome ?? '',
@@ -56,6 +57,13 @@ export default function MembroFormulario({ membro, aoFechar, aoSalvar, aoAlterar
     e.preventDefault()
     const problema = validar()
     if (problema) return setErro(problema)
+
+    // Nome igual pode ser a mesma pessoa cadastrada de novo: pergunta antes
+    const igual = !editando && membros.find((m) => normalizarNome(m.nome) === normalizarNome(form.nome))
+    if (igual) {
+      const situacao = igual.status === 'ativo' ? 'ativo' : 'inativo'
+      if (!window.confirm(`Já existe um membro ${situacao} chamado ${igual.nome}. Se for a mesma pessoa, ela será cobrada duas vezes. Cadastrar mesmo assim?`)) return
+    }
 
     setErro('')
     setSalvando(true)
@@ -259,7 +267,7 @@ function traduzirErro(err) {
   }
   if (err?.code === '23505') {
     const det = `${msg} ${err?.details ?? ''}`.toLowerCase()
-    if (det.includes('cpf')) return 'Este CPF/CNPJ já está cadastrado em outro membro.'
+    if (det.includes('cpf')) return 'Este CPF/CNPJ já está cadastrado em outro membro. Procure em Membros, inclusive nos inativos.'
     if (det.includes('telefone')) return 'Este telefone já está em outro membro. Rode o SQL 015 no Supabase para permitir o mesmo telefone em mais de um cadastro (ex.: igreja e pessoa).'
     if (det.includes('email')) return 'Este e-mail já está cadastrado em outro membro. Use outro e-mail ou deixe em branco.'
     return 'Já existe um registro com esses dados (possível duplicidade).'

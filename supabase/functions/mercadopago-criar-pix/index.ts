@@ -88,7 +88,8 @@ Deno.serve(async (req) => {
     const { data: ehAdmin } = await comoUsuario.rpc('eh_admin')
 
     // 2) Qual contribuição. "conferir" = só pergunta se o Pix já foi pago
-    const { contribuicao_id, conferir } = await req.json().catch(() => ({}))
+    // "encerrar" = cancela o Pix aberto (só administrador, antes da baixa manual)
+    const { contribuicao_id, conferir, encerrar } = await req.json().catch(() => ({}))
     if (!/^[0-9a-f-]{36}$/i.test(contribuicao_id ?? '')) return resposta({ erro: 'Contribuição inválida.' }, 400)
 
     const db = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
@@ -103,6 +104,7 @@ Deno.serve(async (req) => {
     const m = c?.membros as any
     if (!ehAdmin && m?.user_id !== u.user.id) return resposta({ erro: 'Sem permissão.' }, 403)
     if (!c) return resposta({ erro: 'Contribuição não encontrada.' }, 404)
+    if (encerrar && !ehAdmin) return resposta({ erro: 'Sem permissão.' }, 403)
     if (c.status === 'pago') return resposta({ pago: true })
     if (c.status === 'cancelado') return resposta({ erro: 'Esta contribuição está cancelada.' }, 400)
 
@@ -128,11 +130,16 @@ Deno.serve(async (req) => {
     const aberto = anteriores?.find((p) => p.status === 'pendente')
     if (aberto) {
       let situacao = 'pendente'
+      const caminho = `/v1/orders/${encodeURIComponent(aberto.id_cobranca_externa)}`
       // deno-lint-ignore no-explicit-any
       let order: any = null
       try {
-        order = await mercadoPago(`/v1/orders/${encodeURIComponent(aberto.id_cobranca_externa)}`)
+        order = await mercadoPago(caminho)
         situacao = situacaoDaOrder(order)
+        if (encerrar && situacao === 'pendente') {
+          order = await mercadoPago(`${caminho}/cancel`, { method: 'POST', chave: crypto.randomUUID() })
+          situacao = 'cancelado'
+        }
       } catch (e) {
         // Não existe nesta conta (ex.: Pix criado com credenciais de teste): gera outro
         if ((e as ErroMp).codigo === 404) situacao = 'cancelado'
@@ -158,6 +165,7 @@ Deno.serve(async (req) => {
         return resposta({ pagamento: aberto })
       }
     }
+    if (encerrar) return resposta({ encerrado: true })
     if (conferir) return resposta({ pago: false })
 
     // 4) Cria o Pix (vale por 7 dias)

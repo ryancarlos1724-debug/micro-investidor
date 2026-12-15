@@ -5,6 +5,7 @@ Comece com as credenciais de **teste**. Enquanto isso, o Pix fica escondido no s
 
 ## 1. Banco de dados
 No Supabase, em **SQL Editor**, rode `supabase/sql/016_mercado_pago.sql`. No fim devem aparecer 2 linhas.
+Rode também `supabase/sql/017_sem_pagamento_duplicado.sql`, se ainda não rodou. O resultado deve começar com "OK".
 
 ## 2. Conta no Mercado Pago
 1. Entre em https://www.mercadopago.com.br/developers e abra **Suas integrações**.

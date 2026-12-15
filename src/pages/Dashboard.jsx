@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../services/supabase'
 import { buscarTudo } from '../services/buscarTudo'
 import { contarPedidosAbertos } from '../services/pedidos'
-import { formatarMoeda } from '../utils/formatos'
+import { formatarData, formatarMoeda } from '../utils/formatos'
 import { useDiaReferencia } from '../services/diaTeste'
 
 export default function Dashboard() {
@@ -65,6 +65,8 @@ export default function Dashboard() {
         </Link>
       )}
 
+      <PagamentosParaConferir />
+
       <div className="grade-cartoes">
         <div className="cartao-resumo">
           <span className="rotulo">Membros ativos</span>
@@ -104,6 +106,37 @@ function mesDe(competencia) {
   if (!competencia) return ''
   const [ano, mes] = competencia.split('-')
   return ` · ${mes}/${ano}`
+}
+
+// Alerta: a mesma contribuição paga duas vezes, ou paga depois de cancelada
+function PagamentosParaConferir() {
+  const [lista, setLista] = useState([])
+
+  useEffect(() => {
+    let ativo = true
+    supabase.rpc('pagamentos_para_conferir').then(({ data }) => ativo && setLista(data ?? []))
+    return () => {
+      ativo = false
+    }
+  }, [])
+
+  if (lista.length === 0) return null
+  return (
+    <div className="erro" role="alert">
+      <strong>Pagamento para conferir</strong>
+      <ul>
+        {lista.map((p) => (
+          <li key={p.contribuicao_id}>
+            {p.nome}, {formatarData(p.competencia).slice(3)}:{' '}
+            {p.situacao === 'cancelado'
+              ? `recebeu ${formatarMoeda(p.total_pago)}, mas a contribuição está cancelada.`
+              : `${p.pagamentos} pagamentos, somando ${formatarMoeda(p.total_pago)}. O valor era ${formatarMoeda(p.valor)}.`}
+          </li>
+        ))}
+      </ul>
+      Se o dinheiro entrou em dobro, devolva pelo Mercado Pago. Se a baixa manual foi engano, desfaça em Contribuições.
+    </div>
+  )
 }
 
 // Últimas ações feitas na Área do Investidor (e acessos criados pelos ADM)

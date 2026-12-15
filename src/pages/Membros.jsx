@@ -156,6 +156,7 @@ export default function Membros() {
       {formulario && (
         <MembroFormulario
           membro={formulario.membro}
+          membros={membros}
           aoFechar={() => setFormulario(null)}
           aoSalvar={aoSalvar}
           aoAlterarAcesso={carregar}

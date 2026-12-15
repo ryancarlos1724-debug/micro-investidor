@@ -4,6 +4,11 @@ export function somenteDigitos(texto) {
   return (texto ?? '').replace(/\D/g, '')
 }
 
+// Para comparar nomes sem ligar para acento, maiúscula ou espaço a mais
+export function normalizarNome(nome) {
+  return (nome ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')
+}
+
 export function formatarMoeda(valor) {
   if (valor === null || valor === undefined || valor === '') return '—'
   return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })

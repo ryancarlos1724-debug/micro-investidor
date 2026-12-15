@@ -3,7 +3,7 @@ import { supabase } from '../services/supabase'
 import { formatarData, formatarMoeda, hojeIso } from '../utils/formatos'
 import ModalPix from '../components/ModalPix'
 import { buscarTudo } from '../services/buscarTudo'
-import { PIX_ATIVO, PROVEDOR_PIX } from '../services/pix'
+import { encerrarPixAberto, PIX_ATIVO, PROVEDOR_PIX } from '../services/pix'
 import { diaDeReferencia, useDiaReferencia } from '../services/diaTeste'
 
 const ROTULOS = {
@@ -271,7 +271,18 @@ function ModalAcao({ acao, aoFechar, aoSalvar }) {
   async function aoEnviar(e) {
     e.preventDefault()
     if (tipo !== 'baixa' && texto.trim().length < 3) return setErro('Informe o motivo.')
+    setErro('')
     setSalvando(true)
+    if (tipo !== 'desfazer') {
+      const r = await encerrarPixAberto(c.id)
+      if (r.pago) {
+        window.alert('O Pix desta contribuição acabou de ser pago. Ela já está como paga, e nada mais foi feito.')
+        return aoSalvar()
+      }
+      if (r.erro && !window.confirm(`O Pix desta contribuição continua aberto: ${r.erro}\n\nSe você continuar, alguém ainda pode pagar esse Pix. Continuar mesmo assim?`)) {
+        return setSalvando(false)
+      }
+    }
     let resposta
     if (tipo === 'baixa') {
       resposta = await supabase.rpc('registrar_pagamento_manual', { p_contribuicao_id: c.id, p_pago_em: data, p_observacao: texto })
