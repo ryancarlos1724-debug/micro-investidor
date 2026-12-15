@@ -74,7 +74,7 @@ export default function SolicitarSaida() {
         {estado === 'formulario' && (
           <form onSubmit={aoEnviar}>
             <h1>Olá, {nome}!</h1>
-            <p className="sub">Solicitações sobre sua participação como Investidor do Reino.</p>
+            <p className="sub">Solicitações sobre sua participação como Micro Investidor.</p>
 
             {erro && <div className="erro">{erro}</div>}
 

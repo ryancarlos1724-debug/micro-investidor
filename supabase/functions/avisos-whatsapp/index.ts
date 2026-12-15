@@ -41,17 +41,17 @@ const MODELOS: Record<string, { nome: string; texto: (p: string[]) => string }> 
   antes: {
     nome: 'aviso_antes_vencimento',
     texto: ([nome, valor, venc, link]) =>
-      `Olá, ${nome}! Passando para lembrar que sua contribuição de Investidor do Reino, no valor de ${valor}, vence em ${venc}. Você pode pagar com Pix pela Área do Investidor: ${link} Deus abençoe!`,
+      `Olá, ${nome}! Passando para lembrar que sua contribuição de Micro Investidor, no valor de ${valor}, vence em ${venc}. Você pode pagar com Pix pela Área do Investidor: ${link} Deus abençoe!`,
   },
   dia: {
     nome: 'aviso_dia_vencimento',
     texto: ([nome, valor, venc, link]) =>
-      `Olá, ${nome}! Sua contribuição de Investidor do Reino, no valor de ${valor}, vence hoje, ${venc}. Pague com Pix pela Área do Investidor: ${link} Deus abençoe!`,
+      `Olá, ${nome}! Sua contribuição de Micro Investidor, no valor de ${valor}, vence hoje, ${venc}. Pague com Pix pela Área do Investidor: ${link} Deus abençoe!`,
   },
   depois: {
     nome: 'aviso_apos_vencimento',
     texto: ([nome, valor, venc, link]) =>
-      `Olá, ${nome}! Ainda não identificamos o pagamento da sua contribuição de Investidor do Reino, no valor de ${valor}, que venceu em ${venc}. Se você já pagou, por favor desconsidere. Para pagar com Pix, acesse a Área do Investidor: ${link} Qualquer dúvida, fale com a administração. Deus abençoe!`,
+      `Olá, ${nome}! Ainda não identificamos o pagamento da sua contribuição de Micro Investidor, no valor de ${valor}, que venceu em ${venc}. Se você já pagou, por favor desconsidere. Para pagar com Pix, acesse a Área do Investidor: ${link} Qualquer dúvida, fale com a administração. Deus abençoe!`,
   },
 }
 

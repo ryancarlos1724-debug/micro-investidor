@@ -44,7 +44,7 @@ function telefoneWhats(tel) {
 function mensagemCobranca(a) {
   const nome = String(a.nome).split(' ')[0]
   const link = `${enderecoSite()}/membro`
-  return `Olá, ${nome}! Ainda não identificamos o pagamento da sua contribuição de Investidor do Reino, no valor de ${formatarMoeda(a.valor)}, que venceu em ${formatarData(a.vencimento)}. Se você já pagou, por favor desconsidere. Para pagar com Pix, acesse a Área do Investidor: ${link} Qualquer dúvida, fale com a administração. Deus abençoe!`
+  return `Olá, ${nome}! Ainda não identificamos o pagamento da sua contribuição de Micro Investidor, no valor de ${formatarMoeda(a.valor)}, que venceu em ${formatarData(a.vencimento)}. Se você já pagou, por favor desconsidere. Para pagar com Pix, acesse a Área do Investidor: ${link} Qualquer dúvida, fale com a administração. Deus abençoe!`
 }
 
 async function chamarFuncao(corpo) {

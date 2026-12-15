@@ -164,7 +164,7 @@ Deno.serve(async (req) => {
         billingType: 'PIX',
         value: Number(c.valor),
         dueDate: vencimento,
-        description: `Contribuição Investidores do Reino - ${mesRef}`,
+        description: `Contribuição Micro Investidor - ${mesRef}`,
         externalReference: c.id,
       }),
     })

@@ -30,7 +30,7 @@ export default function Login() {
     <div className="login-fundo">
       <form className="login-cartao" onSubmit={aoEnviar}>
         <img src="/logo.svg" alt="Micro Investidor" className="login-logo" />
-        <h1>Investidores do Reino</h1>
+        <h1>Micro Investidor</h1>
         <p className="sub">Acesso administrativo</p>
 
         {erro && <div className="erro">{erro}</div>}

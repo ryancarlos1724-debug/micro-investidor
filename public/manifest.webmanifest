@@ -1,6 +1,6 @@
 {
-  "name": "Investidores do Reino",
-  "short_name": "Investidores",
+  "name": "Micro Investidor",
+  "short_name": "Micro Investidor",
   "description": "Área do Investidor: suas contribuições, Pix e solicitações.",
   "start_url": "/membro",
   "scope": "/",

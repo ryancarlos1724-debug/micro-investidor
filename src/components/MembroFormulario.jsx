@@ -305,7 +305,7 @@ function AcessoApp({ membro, aoAlterar }) {
 
   const primeiroNome = membro.nome.split(' ')[0]
   const mensagem = resultado
-    ? `Olá, ${primeiroNome}! Seu acesso à Área do Investidor do Reino está pronto.\n\nToque no link para entrar:\n${enderecoSite()}/membro/entrar\n\nE-mail: ${resultado.email}\nSenha provisória: ${resultado.senha}\n\nNo primeiro acesso você vai criar sua própria senha. Lá você vê suas contribuições e pode pagar com Pix.\n\nDeus abençoe!`
+    ? `Olá, ${primeiroNome}! Seu acesso à Área do Micro Investidor está pronto.\n\nToque no link para entrar:\n${enderecoSite()}/membro/entrar\n\nE-mail: ${resultado.email}\nSenha provisória: ${resultado.senha}\n\nNo primeiro acesso você vai criar sua própria senha. Lá você vê suas contribuições e pode pagar com Pix.\n\nDeus abençoe!`
     : ''
   const whats = linkWhatsApp(membro.telefone)
 

@@ -476,7 +476,7 @@ a.btn-principal { text-decoration: none; display: inline-block; text-align: cent
 .entrada-logo {
   position: relative;
   width: min(88vw, 520px);
-  aspect-ratio: 400 / 110;
+  aspect-ratio: 400 / 134;
 }
 .entrada-logo img {
   position: absolute;

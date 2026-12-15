@@ -59,7 +59,7 @@ export default function ModalPix({ contribuicao: c, aoFechar, paraMembro = false
 
   const primeiroNome = (c.membros?.nome ?? '').split(' ')[0]
   const mensagem = pagamento
-    ? `Olá, ${primeiroNome}! Segue sua contribuição Investidores do Reino de ${formatarMoeda(c.valor)}, vencimento ${formatarData(c.vencimento)}.\n\nPague pelo link: ${pagamento.link_pagamento}\n\nOu use o Pix copia e cola:\n${pagamento.pix_copia_cola}\n\nDeus abençoe!`
+    ? `Olá, ${primeiroNome}! Segue sua contribuição Micro Investidor de ${formatarMoeda(c.valor)}, vencimento ${formatarData(c.vencimento)}.\n\nPague pelo link: ${pagamento.link_pagamento}\n\nOu use o Pix copia e cola:\n${pagamento.pix_copia_cola}\n\nDeus abençoe!`
     : ''
   const whats = linkWhatsApp(c.membros?.telefone)
 

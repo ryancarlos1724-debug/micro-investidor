@@ -43,7 +43,7 @@ export default function PedidoSaidaMembro({ pedido, ativo, aoEnviar }) {
       {!aberto && ativo && (
         <form className="cartao-membro" onSubmit={enviar}>
           <p className="dica">
-            Se você deseja deixar de ser Investidor do Reino, envie o pedido abaixo com o motivo.
+            Se você deseja deixar de ser Micro Investidor, envie o pedido abaixo com o motivo.
             Um administrador vai entrar em contato com você.
           </p>
 
