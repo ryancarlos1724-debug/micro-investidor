@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../services/supabase'
+import { buscarTudo } from '../services/buscarTudo'
 import MembroFormulario from '../components/MembroFormulario'
 import {
   formatarData,
@@ -20,13 +21,14 @@ export default function Membros() {
   const carregar = useCallback(async () => {
     setCarregando(true)
     setErro('')
-    const { data, error } = await supabase
+    const { data, error } = await buscarTudo(() => supabase
       .from('membros')
       .select(`
         id, nome, telefone, email, cpf, data_inicio, status, observacoes, token_publico, user_id,
         planos_contribuicao ( id, valor, dia_vencimento, vigencia_inicio, vigencia_fim )
       `)
       .order('nome')
+      .order('id'))
 
     if (error) {
       setErro('Não foi possível carregar os membros: ' + error.message)

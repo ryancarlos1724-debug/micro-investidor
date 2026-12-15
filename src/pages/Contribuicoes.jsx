@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../services/supabase'
 import { formatarData, formatarMoeda, hojeIso } from '../utils/formatos'
 import ModalPix from '../components/ModalPix'
+import { buscarTudo } from '../services/buscarTudo'
+import { PROVEDOR_PIX } from '../services/pix'
 import { diaDeReferencia, useDiaReferencia } from '../services/diaTeste'
 
 const ROTULOS = {
@@ -43,11 +45,12 @@ export default function Contribuicoes() {
   const carregar = useCallback(async () => {
     setCarregando(true)
     setErro('')
-    const { data, error } = await supabase
+    const { data, error } = await buscarTudo(() => supabase
       .from('contribuicoes')
       .select('id, competencia, valor, vencimento, status, membros ( nome, telefone, cpf ), pagamentos ( id, provedor, status, pago_em )')
       .eq('competencia', `${mes}-01`)
       .order('vencimento')
+      .order('id'))
     if (error) setErro('Não foi possível carregar: ' + error.message)
     else setLista(data.sort((a, b) => a.vencimento.localeCompare(b.vencimento) || (a.membros?.nome ?? '').localeCompare(b.membros?.nome ?? '')))
     setCarregando(false)
@@ -208,7 +211,7 @@ export default function Contribuicoes() {
                       {(s === 'pendente' || s === 'atrasado') && (
                         <>
                           <button className="btn-link" onClick={() => setAcao({ tipo: 'pix', contribuicao: c })}>
-                            {c.pagamentos?.some((p) => p.provedor === 'asaas' && p.status === 'pendente') ? 'Ver Pix' : 'Gerar Pix'}
+                            {c.pagamentos?.some((p) => p.provedor === PROVEDOR_PIX && p.status === 'pendente') ? 'Ver Pix' : 'Gerar Pix'}
                           </button>
                           <button className="btn-link" onClick={() => setAcao({ tipo: 'baixa', contribuicao: c })}>Dar baixa</button>
                           <button className="btn-link texto-cinza" onClick={() => setAcao({ tipo: 'cancelar', contribuicao: c })}>Cancelar</button>

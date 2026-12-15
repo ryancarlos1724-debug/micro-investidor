@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../services/supabase'
+import { buscarTudo } from '../services/buscarTudo'
 import { enderecoSite, formatarData, formatarMoeda, hojeIso } from '../utils/formatos'
 import { definirDiaTeste, useDiaReferencia } from '../services/diaTeste'
 
@@ -92,7 +93,11 @@ export default function AvisosWhatsapp() {
       setErro(e.message)
       setPrevia(null)
     }
-    const { data: lista, error: erroAtrasados } = await supabase.rpc('atrasados_para_cobrar', { p_dia: d })
+    const { data: lista, error: erroAtrasados } = await buscarTudo(() => supabase
+      .rpc('atrasados_para_cobrar', { p_dia: d })
+      .order('vencimento')
+      .order('nome')
+      .order('contribuicao_id'))
     if (erroAtrasados) {
       setAtrasados([])
       if (erroAtrasados.message?.includes('atrasados_para_cobrar')) {

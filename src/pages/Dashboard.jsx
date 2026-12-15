@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../services/supabase'
+import { buscarTudo } from '../services/buscarTudo'
 import { contarPedidosAbertos } from '../services/pedidos'
 import { formatarMoeda } from '../utils/formatos'
 import { useDiaReferencia } from '../services/diaTeste'
@@ -14,20 +15,23 @@ export default function Dashboard() {
     async function carregar() {
       const competencia = `${hoje.slice(0, 7)}-01`
       const [membrosRes, doMesRes, atrasoRes, pedidos] = await Promise.all([
-        supabase
+        buscarTudo(() => supabase
           .from('membros')
           .select('id, planos_contribuicao ( valor, vigencia_fim )')
-          .eq('status', 'ativo'),
-        supabase
+          .eq('status', 'ativo')
+          .order('id')),
+        buscarTudo(() => supabase
           .from('contribuicoes')
           .select('valor, status')
           .eq('competencia', competencia)
-          .neq('status', 'cancelado'),
-        supabase
+          .neq('status', 'cancelado')
+          .order('id')),
+        buscarTudo(() => supabase
           .from('contribuicoes')
           .select('valor')
           .in('status', ['pendente', 'atrasado'])
-          .lt('vencimento', hoje),
+          .lt('vencimento', hoje)
+          .order('id')),
         contarPedidosAbertos(),
       ])
       if (!ativo) return

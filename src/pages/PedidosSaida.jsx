@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../services/supabase'
+import { buscarTudo } from '../services/buscarTudo'
 import { avisarPedidosAtualizados, linkWhatsApp, STATUS_PEDIDO } from '../services/pedidos'
 import { formatarTelefone } from '../utils/formatos'
 
@@ -167,11 +168,12 @@ function ModalRegistrar({ aoFechar, aoSalvar }) {
   const [salvando, setSalvando] = useState(false)
 
   useEffect(() => {
-    supabase
+    buscarTudo(() => supabase
       .from('membros')
       .select('id, nome')
       .eq('status', 'ativo')
       .order('nome')
+      .order('id'))
       .then(({ data }) => setMembros(data ?? []))
   }, [])
 

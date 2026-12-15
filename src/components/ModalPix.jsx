@@ -1,55 +1,52 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../services/supabase'
+import { NOME_PROVEDOR, pedirPix, pixFoiPago } from '../services/pix'
 import { linkWhatsApp } from '../services/pedidos'
 import { formatarData, formatarMoeda } from '../utils/formatos'
 
-// Lê a mensagem de erro devolvida pela Edge Function
-async function mensagemDeErro(error) {
-  try {
-    const corpo = await error.context.json()
-    if (corpo?.erro) return corpo.erro
-  } catch {
-    // sem corpo legível
-  }
-  if (error?.message?.includes('Failed to send')) {
-    return 'Não foi possível falar com o servidor. Verifique se a função "asaas-criar-pix" foi publicada no Supabase.'
-  }
-  return error?.message ?? 'Erro ao gerar o Pix.'
-}
-
-// Evita pedir o mesmo Pix duas vezes ao mesmo tempo (ex.: duplo clique ou
-// o React abrindo a janela duas vezes no modo de desenvolvimento)
-const emAndamento = new Map()
-function pedirPix(contribuicaoId) {
-  if (!emAndamento.has(contribuicaoId)) {
-    const pedido = supabase.functions
-      .invoke('asaas-criar-pix', { body: { contribuicao_id: contribuicaoId } })
-      .finally(() => emAndamento.delete(contribuicaoId))
-    emAndamento.set(contribuicaoId, pedido)
-  }
-  return emAndamento.get(contribuicaoId)
-}
+// De quanto em quanto tempo a janela confere se o Pix foi pago, e por quanto tempo
+const CONFERIR_A_CADA_MS = 6000
+const CONFERIR_ATE_MS = 10 * 60 * 1000
 
 // paraMembro = aberto pelo próprio membro na área dele (sem botões de envio)
 export default function ModalPix({ contribuicao: c, aoFechar, paraMembro = false }) {
   const [pagamento, setPagamento] = useState(null)
+  const [pago, setPago] = useState(false)
   const [erro, setErro] = useState('')
   const [copiado, setCopiado] = useState('')
 
   useEffect(() => {
     let ativo = true
     async function gerar() {
-      const { data, error } = await pedirPix(c.id)
+      const r = await pedirPix(c.id)
       if (!ativo) return
-      if (error) return setErro(await mensagemDeErro(error))
-      if (data?.erro) return setErro(data.erro)
-      setPagamento(data.pagamento)
+      if (r?.pago) return setPago(true)
+      if (!r?.pagamento) return setErro(r?.erro ?? 'Erro ao gerar o Pix.')
+      setPagamento(r.pagamento)
     }
     gerar()
     return () => {
       ativo = false
     }
   }, [c.id])
+
+  // Com o Pix na tela, confere de tempos em tempos se o pagamento foi aprovado
+  useEffect(() => {
+    if (!pagamento || pago) return
+    let ativo = true
+    let espera
+    const inicio = Date.now()
+    async function conferir() {
+      const aprovado = document.visibilityState === 'visible' && (await pixFoiPago(c.id))
+      if (!ativo) return
+      if (aprovado) return setPago(true)
+      if (Date.now() - inicio < CONFERIR_ATE_MS) espera = setTimeout(conferir, CONFERIR_A_CADA_MS)
+    }
+    espera = setTimeout(conferir, CONFERIR_A_CADA_MS)
+    return () => {
+      ativo = false
+      clearTimeout(espera)
+    }
+  }, [pagamento, pago, c.id])
 
   async function copiar(texto, qual) {
     await navigator.clipboard.writeText(texto)
@@ -59,7 +56,7 @@ export default function ModalPix({ contribuicao: c, aoFechar, paraMembro = false
 
   const primeiroNome = (c.membros?.nome ?? '').split(' ')[0]
   const mensagem = pagamento
-    ? `Olá, ${primeiroNome}! Segue sua contribuição Micro Investidor de ${formatarMoeda(c.valor)}, vencimento ${formatarData(c.vencimento)}.\n\nPague pelo link: ${pagamento.link_pagamento}\n\nOu use o Pix copia e cola:\n${pagamento.pix_copia_cola}\n\nDeus abençoe!`
+    ? `Olá, ${primeiroNome}! Segue sua contribuição Micro Investidor de ${formatarMoeda(c.valor)}, vencimento ${formatarData(c.vencimento)}.\n\n${pagamento.link_pagamento ? `Pague pelo link: ${pagamento.link_pagamento}\n\nOu use o` : 'Use o'} Pix copia e cola:\n${pagamento.pix_copia_cola}\n\nDeus abençoe!`
     : ''
   const whats = linkWhatsApp(c.membros?.telefone)
 
@@ -72,9 +69,10 @@ export default function ModalPix({ contribuicao: c, aoFechar, paraMembro = false
         </p>
 
         {erro && <div className="erro">{erro}</div>}
-        {!erro && !pagamento && <p className="aviso">{paraMembro ? 'Gerando seu Pix...' : 'Gerando Pix no Asaas...'}</p>}
+        {!erro && !pagamento && !pago && <p className="aviso">{paraMembro ? 'Gerando seu Pix...' : `Gerando Pix no ${NOME_PROVEDOR}...`}</p>}
+        {pago && <div className="sucesso" role="status"><strong>Pagamento aprovado!</strong> A contribuição já está como paga.</div>}
 
-        {pagamento && (
+        {pagamento && !pago && (
           <>
             {pagamento.qr_code_url && (
               <img className="qr-pix" src={pagamento.qr_code_url} alt="QR Code Pix" />
@@ -112,12 +110,12 @@ export default function ModalPix({ contribuicao: c, aoFechar, paraMembro = false
 
         <div className="acoes-modal">
           <button type="button" className="btn-secundario" onClick={aoFechar}>Fechar</button>
-          {pagamento && !paraMembro && (
+          {pagamento && !pago && !paraMembro && (
             <button type="button" className="btn-secundario" onClick={() => copiar(mensagem, 'msg')}>
               {copiado === 'msg' ? 'Mensagem copiada!' : 'Copiar mensagem'}
             </button>
           )}
-          {pagamento && whats && !paraMembro && (
+          {pagamento && !pago && whats && !paraMembro && (
             <a className="btn-principal btn-auto" href={`${whats}?text=${encodeURIComponent(mensagem)}`} target="_blank" rel="noreferrer">
               Enviar no WhatsApp
             </a>
