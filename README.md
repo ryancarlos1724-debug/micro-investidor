@@ -7,7 +7,7 @@ Sistema web para igrejas administrarem as contribuições mensais dos membros: c
 **Administração**
 - Dashboard com membros ativos, previsto, recebido no mês e em atraso
 - Cadastro de membros com CPF ou CNPJ, valor mensal, dia de vencimento e histórico de valores
-- Geração mensal das contribuições, baixa manual, cancelamento e exportação para planilha (CSV)
+- Geração mensal das contribuições, baixa manual, cancelamento e exportação para planilha do Excel, com uma aba de resumo
 - Mensagens prontas de WhatsApp: antes, no dia e depois do vencimento
 - Pedidos de saída com acompanhamento
 

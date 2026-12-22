@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../services/supabase'
 import { buscarTudo } from '../services/buscarTudo'
 import { PIX_ATIVO } from '../services/pix'
+import { buscarChavePix } from '../services/chavePix'
+import ConfigChavePix from '../components/ConfigChavePix'
 import { enderecoSite, formatarData, formatarMoeda, hojeIso } from '../utils/formatos'
 import { definirDiaTeste, useDiaReferencia } from '../services/diaTeste'
 
@@ -43,22 +45,30 @@ function telefoneWhats(tel) {
 }
 
 // Mensagem pronta do envio manual: antes, no dia ou depois do vencimento.
-// Só fala em Pix quando ele está ligado (services/pix.js)
-function mensagemAviso(a) {
+// Leva a chave Pix da igreja e pede o comprovante. Com o Pix automático ligado
+// (services/pix.js) manda só o link: lá o pagamento é confirmado sozinho.
+function mensagemAviso(a, pix) {
   const nome = a.nome.split(' ')[0]
   const valor = formatarMoeda(a.valor)
   const venc = formatarData(a.vencimento)
   const link = `${enderecoSite()}/membro`
-  const pagar = PIX_ATIVO
-    ? `Para pagar com Pix, acesse a Área do Investidor: ${link} `
-    : `Para ver suas contribuições, acesse a Área do Investidor: ${link} Para pagar, fale com a administração. `
-  if (a.tipo === 'antes') {
-    return `Olá, ${nome}! Passando para lembrar que sua contribuição de Micro Investidor, no valor de ${valor}, vence em ${venc}. ${pagar}Deus abençoe!`
+  const abertura = {
+    antes: `Olá, ${nome}! Passando para lembrar que sua contribuição de Micro Investidor, no valor de ${valor}, vence em ${venc}.`,
+    dia: `Olá, ${nome}! Sua contribuição de Micro Investidor, no valor de ${valor}, vence hoje, ${venc}.`,
+    depois: `Olá, ${nome}! Ainda não identificamos o pagamento da sua contribuição de Micro Investidor, no valor de ${valor}, que venceu em ${venc}.`,
+  }[a.tipo]
+
+  if (PIX_ATIVO) {
+    const jaPagou = a.tipo === 'depois' ? ' Se você já pagou, por favor desconsidere.' : ''
+    return `${abertura}${jaPagou}\n\nPara pagar com Pix, acesse a Área do Investidor: ${link}\n\nDeus abençoe!`
   }
-  if (a.tipo === 'dia') {
-    return `Olá, ${nome}! Sua contribuição de Micro Investidor, no valor de ${valor}, vence hoje, ${venc}. ${pagar}Deus abençoe!`
-  }
-  return `Olá, ${nome}! Ainda não identificamos o pagamento da sua contribuição de Micro Investidor, no valor de ${valor}, que venceu em ${venc}. Se você já pagou, por favor desconsidere. ${pagar}${PIX_ATIVO ? 'Qualquer dúvida, fale com a administração. ' : ''}Deus abençoe!`
+  const comoPagar = pix
+    ? `Chave Pix:\n${pix.chave}\nEm nome de: ${pix.recebedor}`
+    : 'Para pagar, fale com a administração.'
+  const comprovante = a.tipo === 'depois'
+    ? 'Depois de pagar, envie o comprovante por aqui, por favor. Se você já pagou, é só nos enviar o comprovante.'
+    : 'Depois de pagar, envie o comprovante por aqui, por favor.'
+  return `${abertura}\n\n${comoPagar}\n\n${comprovante}\n\nSuas contribuições: ${link}\n\nDeus abençoe!`
 }
 
 async function chamarFuncao(corpo) {
@@ -81,7 +91,9 @@ export default function AvisosWhatsapp() {
   const dia = useDiaReferencia()
   const setDia = definirDiaTeste
   const [previa, setPrevia] = useState(null) // { modo, dia, avisos }
-  const [atrasados, setAtrasados] = useState([])
+  const [listaAtrasados, setListaAtrasados] = useState([])
+  const [pix, setPix] = useState(undefined) // undefined = carregando; null = sem chave
+  const [erroPix, setErroPix] = useState('')
   const [historico, setHistorico] = useState([])
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
@@ -102,7 +114,7 @@ export default function AvisosWhatsapp() {
     setTrabalhando('listar')
     try {
       const r = await chamarFuncao({ dia: d, so_listar: true })
-      setPrevia({ ...r, avisos: r.avisos.map((a) => ({ ...a, mensagem: mensagemAviso(a) })) })
+      setPrevia(r)
     } catch (e) {
       setErro(e.message)
       setPrevia(null)
@@ -113,12 +125,12 @@ export default function AvisosWhatsapp() {
       .order('nome')
       .order('contribuicao_id'))
     if (erroAtrasados) {
-      setAtrasados([])
+      setListaAtrasados([])
       if (erroAtrasados.message?.includes('atrasados_para_cobrar')) {
         setErro('Para a cobrança diária de atrasados, rode o SQL 013 no Supabase.')
       }
     } else {
-      setAtrasados((lista ?? []).map((a) => ({ ...a, tipo: 'depois', mensagem: mensagemAviso({ ...a, tipo: 'depois' }) })))
+      setListaAtrasados((lista ?? []).map((a) => ({ ...a, tipo: 'depois' })))
     }
     setTrabalhando('')
   }, [])
@@ -132,6 +144,24 @@ export default function AvisosWhatsapp() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     verPrevia(dia)
   }, [dia, verPrevia])
+
+  useEffect(() => {
+    let ativo = true
+    buscarChavePix()
+      .then((chave) => ativo && setPix(chave))
+      .catch((e) => {
+        if (!ativo) return
+        setPix(null)
+        setErroPix(e.message)
+      })
+    return () => {
+      ativo = false
+    }
+  }, [])
+
+  // As mensagens mudam na hora quando a chave Pix é alterada
+  const avisos = useMemo(() => (previa?.avisos ?? []).map((a) => ({ ...a, mensagem: mensagemAviso(a, pix) })), [previa, pix])
+  const atrasados = useMemo(() => listaAtrasados.map((a) => ({ ...a, mensagem: mensagemAviso(a, pix) })), [listaAtrasados, pix])
 
   async function enviar() {
     const qtd = previa?.avisos?.length ?? 0
@@ -202,7 +232,7 @@ export default function AvisosWhatsapp() {
         <button
           className="btn-whats btn-pequeno"
           onClick={() => enviarManual(a)}
-          disabled={!temTelefone || trabalhando !== ''}
+          disabled={!temTelefone || trabalhando !== '' || pix === undefined}
         >
           {ocupado ? 'Registrando...' : temTelefone ? 'Enviar pelo WhatsApp' : 'Sem telefone cadastrado'}
         </button>
@@ -220,6 +250,8 @@ export default function AvisosWhatsapp() {
           <strong>{modo.titulo}</strong> · {modo.texto}
         </div>
       )}
+
+      {!PIX_ATIVO && (erroPix ? <div className="erro">{erroPix}</div> : pix !== undefined && <ConfigChavePix pix={pix} aoSalvar={setPix} />)}
 
       <div className="barra-filtros">
         <label className="rotulo-dia">
@@ -248,7 +280,7 @@ export default function AvisosWhatsapp() {
         <p className="aviso">Nenhum aviso para este dia.</p>
       ) : (
         <div className="lista-pedidos">
-          {previa.avisos.map((a) =>
+          {avisos.map((a) =>
             cartao({
               chave: `${a.contribuicao_id}-${a.tipo}`,
               a,

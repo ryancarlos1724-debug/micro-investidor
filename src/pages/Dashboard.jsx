@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import CartaoResumo from '../components/CartaoResumo'
 import { supabase } from '../services/supabase'
 import { buscarTudo } from '../services/buscarTudo'
 import { contarPedidosAbertos } from '../services/pedidos'
@@ -8,6 +9,8 @@ import { useDiaReferencia } from '../services/diaTeste'
 
 export default function Dashboard() {
   const [dados, setDados] = useState(null)
+  const [aberto, setAberto] = useState(null) // cartão com a lista aberta
+  const [erro, setErro] = useState('')
   const hoje = useDiaReferencia() // dia de teste, se houver
 
   useEffect(() => {
@@ -17,40 +20,55 @@ export default function Dashboard() {
       const [membrosRes, doMesRes, atrasoRes, pedidos] = await Promise.all([
         buscarTudo(() => supabase
           .from('membros')
-          .select('id, planos_contribuicao ( valor, vigencia_fim )')
+          .select('id, nome, planos_contribuicao ( valor, dia_vencimento, vigencia_fim )')
           .eq('status', 'ativo')
           .order('id')),
         buscarTudo(() => supabase
           .from('contribuicoes')
-          .select('valor, status')
+          .select('id, valor, status, vencimento, membros ( nome ), pagamentos ( provedor, status, pago_em )')
           .eq('competencia', competencia)
           .neq('status', 'cancelado')
           .order('id')),
         buscarTudo(() => supabase
           .from('contribuicoes')
-          .select('valor')
+          .select('id, valor, vencimento, membros ( nome )')
           .in('status', ['pendente', 'atrasado'])
           .lt('vencimento', hoje)
           .order('id')),
         contarPedidosAbertos(),
       ])
       if (!ativo) return
-      const membros = membrosRes.data ?? []
-      const previsto = membros.reduce((soma, m) => {
+      const falha = [membrosRes, doMesRes, atrasoRes].find((r) => r.error)
+      if (falha) return setErro('Não foi possível carregar: ' + falha.error.message)
+      setErro('')
+      const porNome = (a, b) => a.nome.localeCompare(b.nome)
+      const membros = membrosRes.data.map((m) => {
         const plano = m.planos_contribuicao.find((p) => !p.vigencia_fim)
-        return soma + (plano ? Number(plano.valor) : 0)
-      }, 0)
-      const doMes = doMesRes.data ?? []
-      const recebido = doMes.filter((c) => c.status === 'pago').reduce((s, c) => s + Number(c.valor), 0)
-      const atrasos = atrasoRes.data ?? []
-      const emAtraso = atrasos.reduce((s, c) => s + Number(c.valor), 0)
-      setDados({ ativos: membros.length, previsto, recebido, emAtraso, qtdAtraso: atrasos.length, pedidos })
+        return { id: m.id, nome: m.nome, valor: Number(plano?.valor ?? 0), detalhe: plano ? `Dia ${plano.dia_vencimento}` : 'Sem plano' }
+      }).sort(porNome)
+      const recebidas = doMesRes.data.filter((c) => c.status === 'pago').map((c) => {
+        const pag = c.pagamentos.find((p) => p.status === 'pago')
+        const quando = pag?.pago_em ? new Date(pag.pago_em).toLocaleDateString('pt-BR') : '—'
+        return { id: c.id, nome: c.membros?.nome ?? '', valor: Number(c.valor), detalhe: quando }
+      }).sort(porNome)
+      const atrasadas = atrasoRes.data
+        .map((c) => ({ id: c.id, nome: c.membros?.nome ?? '', valor: Number(c.valor), vencimento: c.vencimento, detalhe: formatarData(c.vencimento) }))
+        .sort((a, b) => a.vencimento.localeCompare(b.vencimento) || porNome(a, b))
+      setDados({ membros, recebidas, atrasadas, pedidos })
     }
     carregar()
     return () => {
       ativo = false
     }
   }, [hoje])
+
+  const cartoes = [
+    { id: 'ativos', rotulo: 'Membros ativos', lista: dados?.membros, valor: dados?.membros.length, coluna: 'Vencimento', link: '/membros', textoLink: 'Abrir Membros' },
+    { id: 'previsto', rotulo: 'Previsto por mês', lista: dados?.membros, coluna: 'Vencimento', link: '/membros', textoLink: 'Abrir Membros' },
+    { id: 'recebido', rotulo: 'Recebido no mês', lista: dados?.recebidas, classe: 'texto-ok', coluna: 'Pago em', link: '/contribuicoes', textoLink: 'Abrir Contribuições' },
+    { id: 'atraso', rotulo: `Em atraso (${dados ? dados.atrasadas.length : '…'})`, lista: dados?.atrasadas, classe: 'texto-erro', coluna: 'Venceu em', link: '/avisos', textoLink: 'Cobrar pelo WhatsApp' },
+  ]
+  const cartaoAberto = dados && cartoes.find((c) => c.id === aberto)
 
   return (
     <>
@@ -67,27 +85,73 @@ export default function Dashboard() {
 
       <PagamentosParaConferir />
 
+      {erro && <div className="erro">{erro}</div>}
+
       <div className="grade-cartoes">
-        <div className="cartao-resumo">
-          <span className="rotulo">Membros ativos</span>
-          <strong>{dados ? dados.ativos : '…'}</strong>
-        </div>
-        <div className="cartao-resumo">
-          <span className="rotulo">Previsto por mês</span>
-          <strong>{dados ? formatarMoeda(dados.previsto) : '…'}</strong>
-        </div>
-        <div className="cartao-resumo">
-          <span className="rotulo">Recebido no mês</span>
-          <strong className="texto-ok">{dados ? formatarMoeda(dados.recebido) : '…'}</strong>
-        </div>
-        <Link to="/contribuicoes" className="cartao-resumo cartao-link">
-          <span className="rotulo">Em atraso ({dados ? dados.qtdAtraso : '…'})</span>
-          <strong className="texto-erro">{dados ? formatarMoeda(dados.emAtraso) : '…'}</strong>
-        </Link>
+        {cartoes.map((c) => (
+          <CartaoResumo
+            key={c.id}
+            rotulo={c.rotulo}
+            valor={dados ? (c.valor ?? formatarMoeda(somar(c.lista))) : '…'}
+            classe={c.classe}
+            aberto={aberto === c.id}
+            onClick={() => setAberto(aberto === c.id ? null : c.id)}
+          />
+        ))}
       </div>
+
+      {cartaoAberto && <ListaDoCartao key={cartaoAberto.id} cartao={cartaoAberto} />}
 
       <AtividadeMembros />
     </>
+  )
+}
+
+function somar(lista) {
+  return lista.reduce((total, item) => total + item.valor, 0)
+}
+
+// Pessoas que formam o número do cartão clicado
+function ListaDoCartao({ cartao }) {
+  const { rotulo, lista, coluna, link, textoLink } = cartao
+  const painel = useRef(null)
+
+  // No celular a lista abre abaixo dos quatro cartões: leva a tela até ela
+  useEffect(() => {
+    painel.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [])
+
+  return (
+    <section className="painel-lista" ref={painel}>
+      <div className="topo-pagina">
+        <h2 className="subtitulo-membro">{rotulo}</h2>
+        <Link to={link}>{textoLink} →</Link>
+      </div>
+      {lista.length === 0 ? (
+        <p className="aviso">Ninguém nesta lista.</p>
+      ) : (
+        <div className="tabela-container">
+          <table className="tabela">
+            <thead>
+              <tr>
+                <th>Membro</th>
+                <th className="num">Valor</th>
+                <th>{coluna}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lista.map((item) => (
+                <tr key={item.id}>
+                  <td>{item.nome}</td>
+                  <td className="num">{formatarMoeda(item.valor)}</td>
+                  <td>{item.detalhe}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   )
 }
 

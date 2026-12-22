@@ -533,3 +533,19 @@ a.btn-principal { text-decoration: none; display: inline-block; text-align: cent
 
 /* Faixa do "dia de teste" (simulação de data) */
 .faixa-dia-teste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+
+/* Cartões que abrem a lista de pessoas */
+.cartao-clicavel { font: inherit; text-align: left; border-width: 3px 0 0; border-style: solid; border-color: var(--dourado); cursor: pointer; }
+.cartao-clicavel:hover { box-shadow: 0 4px 14px rgba(30, 40, 53, 0.16); }
+.cartao-clicavel:focus-visible { outline: 2px solid var(--dourado); outline-offset: 2px; }
+.cartao-clicavel.aberto { border-color: var(--azul); box-shadow: 0 0 0 2px var(--azul); }
+.ver-lista { font-size: 0.8rem; color: var(--dourado-escuro); font-weight: 600; }
+.painel-lista { margin-bottom: 24px; scroll-margin-top: 80px; }
+.painel-lista .subtitulo-membro { margin-top: 0; }
+.painel-lista .topo-pagina { margin-bottom: 10px; }
+.painel-lista a { color: var(--dourado-escuro); font-weight: 600; }
+
+/* Chave Pix das mensagens */
+.config-pix { background: #fff; border-radius: 12px; border-left: 4px solid var(--dourado); padding: 14px 18px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(30, 40, 53, 0.08); }
+.config-pix.falta { border-left-color: var(--erro); }
+div.config-pix { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; overflow-wrap: anywhere; }

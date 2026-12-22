@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../services/supabase'
 import { formatarData, formatarMoeda, hojeIso } from '../utils/formatos'
 import ModalPix from '../components/ModalPix'
+import CartaoResumo from '../components/CartaoResumo'
+import { baixarPlanilha } from '../services/planilha'
 import { buscarTudo } from '../services/buscarTudo'
 import { encerrarPixAberto, PIX_ATIVO, PROVEDOR_PIX } from '../services/pix'
 import { diaDeReferencia, useDiaReferencia } from '../services/diaTeste'
@@ -39,6 +41,7 @@ export default function Contribuicoes() {
   const [busca, setBusca] = useState('')
   const [filtro, setFiltro] = useState('todos')
   const [gerando, setGerando] = useState(false)
+  const [exportando, setExportando] = useState(false)
   const [acao, setAcao] = useState(null) // { tipo: 'baixa'|'desfazer'|'cancelar', contribuicao }
   const hoje = useDiaReferencia() // dia de teste, se houver
 
@@ -82,18 +85,17 @@ export default function Contribuicoes() {
   }, [lista, busca, filtro, hoje])
 
   const resumo = useMemo(() => {
-    const r = { previsto: 0, recebido: 0, pendente: 0, atrasado: 0, qtdAtrasado: 0 }
+    const r = {}
+    for (const s of ['previsto', 'recebido', 'pendente', 'atrasado', 'cancelado']) r[s] = { valor: 0, qtd: 0 }
+    const somar = (item, valor) => {
+      item.valor += valor
+      item.qtd++
+    }
     for (const c of lista) {
       const s = situacao(c, hoje)
       const v = Number(c.valor)
-      if (s === 'cancelado') continue
-      r.previsto += v
-      if (s === 'pago') r.recebido += v
-      if (s === 'pendente') r.pendente += v
-      if (s === 'atrasado') {
-        r.atrasado += v
-        r.qtdAtrasado++
-      }
+      somar(r[s === 'pago' ? 'recebido' : s], v)
+      if (s !== 'cancelado') somar(r.previsto, v)
     }
     return r
   }, [lista, hoje])
@@ -102,28 +104,38 @@ export default function Contribuicoes() {
     return c.pagamentos?.find((p) => p.status === 'pago')
   }
 
-  function exportarCsv() {
-    const linhas = [['Membro', 'Competência', 'Valor', 'Vencimento', 'Situação', 'Pago em', 'Forma']]
-    for (const c of visiveis) {
-      const pag = pagamentoAtivo(c)
-      linhas.push([
-        c.membros?.nome ?? '',
-        nomeDoMes(mes),
-        Number(c.valor).toFixed(2).replace('.', ','),
-        formatarData(c.vencimento),
-        ROTULOS[situacao(c, hoje)],
-        pag?.pago_em ? new Date(pag.pago_em).toLocaleDateString('pt-BR') : '',
-        pag ? (pag.provedor === 'manual' ? 'Manual' : 'Pix') : '',
-      ])
+  async function exportar() {
+    setErro('')
+    setExportando(true)
+    const filtros = [filtro !== 'todos' && ROTULOS[filtro], busca.trim() && `busca "${busca.trim()}"`].filter(Boolean)
+    try {
+      await baixarPlanilha({
+        nomeMes: nomeDoMes(mes),
+        hoje,
+        resumo,
+        filtro: filtros.join(', '),
+        linhas: visiveis.map((c) => {
+          const pag = pagamentoAtivo(c)
+          return {
+            nome: c.membros?.nome ?? '',
+            valor: c.valor,
+            vencimento: c.vencimento,
+            situacao: ROTULOS[situacao(c, hoje)],
+            pagoEm: pag?.pago_em ? new Date(pag.pago_em).toLocaleDateString('sv-SE') : null, // AAAA-MM-DD
+            forma: pag ? (pag.provedor === 'manual' ? 'Manual' : 'Pix') : '',
+          }
+        }),
+      }, `contribuicoes-${mes}.xlsx`)
+    } catch (falha) {
+      setErro('Não foi possível gerar a planilha: ' + falha.message)
     }
-    const csv = linhas.map((l) => l.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\r\n')
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `contribuicoes-${mes}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    setExportando(false)
+  }
+
+  // Clicar num cartão mostra só aquelas pessoas; clicar de novo volta para todas
+  function filtrarPor(situacaoEscolhida) {
+    setBusca('')
+    setFiltro(filtro === situacaoEscolhida ? 'todos' : situacaoEscolhida)
   }
 
   return (
@@ -131,8 +143,8 @@ export default function Contribuicoes() {
       <div className="topo-pagina">
         <h1 className="titulo-pagina">Contribuições</h1>
         <div className="grupo-botoes">
-          <button className="btn-secundario btn-pequeno" onClick={exportarCsv} disabled={visiveis.length === 0}>
-            Exportar planilha
+          <button className="btn-secundario btn-pequeno" onClick={exportar} disabled={carregando || exportando || visiveis.length === 0}>
+            {exportando ? 'Gerando planilha...' : 'Exportar planilha'}
           </button>
           <button className="btn-principal btn-auto" onClick={gerar} disabled={gerando}>
             {gerando ? 'Gerando...' : 'Gerar contribuições do mês'}
@@ -153,22 +165,10 @@ export default function Contribuicoes() {
       </div>
 
       <div className="grade-cartoes">
-        <div className="cartao-resumo">
-          <span className="rotulo">Previsto em {nomeDoMes(mes)}</span>
-          <strong>{formatarMoeda(resumo.previsto)}</strong>
-        </div>
-        <div className="cartao-resumo">
-          <span className="rotulo">Recebido</span>
-          <strong className="texto-ok">{formatarMoeda(resumo.recebido)}</strong>
-        </div>
-        <div className="cartao-resumo">
-          <span className="rotulo">A vencer</span>
-          <strong>{formatarMoeda(resumo.pendente)}</strong>
-        </div>
-        <div className="cartao-resumo">
-          <span className="rotulo">Em atraso ({resumo.qtdAtrasado})</span>
-          <strong className="texto-erro">{formatarMoeda(resumo.atrasado)}</strong>
-        </div>
+        <CartaoResumo rotulo={`Previsto em ${nomeDoMes(mes)} (${resumo.previsto.qtd})`} valor={formatarMoeda(resumo.previsto.valor)} acao="Ver todas" onClick={() => filtrarPor('todos')} />
+        <CartaoResumo rotulo={`Recebido (${resumo.recebido.qtd})`} valor={formatarMoeda(resumo.recebido.valor)} classe="texto-ok" aberto={filtro === 'pago'} onClick={() => filtrarPor('pago')} />
+        <CartaoResumo rotulo={`A vencer (${resumo.pendente.qtd})`} valor={formatarMoeda(resumo.pendente.valor)} aberto={filtro === 'pendente'} onClick={() => filtrarPor('pendente')} />
+        <CartaoResumo rotulo={`Em atraso (${resumo.atrasado.qtd})`} valor={formatarMoeda(resumo.atrasado.valor)} classe="texto-erro" aberto={filtro === 'atrasado'} onClick={() => filtrarPor('atrasado')} />
       </div>
 
       {erro && <div className="erro">{erro}</div>}
